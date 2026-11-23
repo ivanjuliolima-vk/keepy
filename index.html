@@ -549,7 +549,8 @@ function casaBusca(it,q){
 }
 function visiveisLanc(){
   const q=norm(state.busca);
-  let arr = q? todosItens().filter(i=>casaBusca(i,q)) : [...lancDoMes(state.month), ...state.atrasos.filter(i=>ym(i.vencimento)===state.month)];
+  // A pesquisa procura só no mês escolhido (inclui as compras do cartão uma a uma).
+  let arr = q? todosItens().filter(i=>ym(i.vencimento)===state.month && casaBusca(i,q)) : [...lancDoMes(state.month), ...state.atrasos.filter(i=>ym(i.vencimento)===state.month)];
   const f=state.filtro;
   if(f==="receita"||f==="despesa") arr=arr.filter(i=>i.tipo===f && !isInv(i));
   if(f==="inv") arr=arr.filter(isInv);
@@ -561,8 +562,8 @@ function listaLanc(){
   const arr=visiveisLanc();
   if(!q) return `<div class="list">${arr.length? arr.map(rowHTML).join("") : `<div class="empty">Nada neste mês com esse filtro.</div>`}</div>`;
   const rec=somar(arr,"receita"), des=somar(arr,"despesa");
-  const head=`<div class="buscainfo">${arr.length} ${arr.length===1?"resultado":"resultados"} em todos os meses${arr.length?` · <span class="pos">${fmt(rec)}</span> · <span class="neg">− ${fmt(des)}</span>`:""}</div>`;
-  if(!arr.length) return head+`<div class="list"><div class="empty">Nada encontrado para “${esc(state.busca)}”. Tente parte da descrição, um valor como 180,00 ou uma data como 31/10.</div></div>`;
+  const head=`<div class="buscainfo">${arr.length} ${arr.length===1?"resultado":"resultados"} em ${esc(nomeMes(state.month).split(" de ")[0])}${arr.length?` · <span class="pos">${fmt(rec)}</span> · <span class="neg">− ${fmt(des)}</span>`:""}</div>`;
+  if(!arr.length) return head+`<div class="list"><div class="empty">Nada encontrado para “${esc(state.busca)}” em ${esc(nomeMes(state.month).split(" de ")[0])}. Para procurar em outro mês, troque o mês no topo. Tente parte da descrição, um valor como 180,00 ou uma data como 31/10.</div></div>`;
   let html="", cur="";
   for(const it of arr){ const k=ym(it.vencimento); if(k!==cur){ if(cur) html+="</div>"; cur=k; const [yy,mm]=k.split("-").map(Number); html+=`<div class="label grp">${esc(monthName(yy,mm))}</div><div class="list">`; } html+=rowHTML(it); }
   return head+html+"</div>";
