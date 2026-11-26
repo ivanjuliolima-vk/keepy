@@ -79,7 +79,12 @@ h2{font-family:var(--display);font-weight:700;font-size:17px;margin:0;text-wrap:
 .parclist{display:flex;flex-direction:column}
 .parchead{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:0;margin:0 0 8px;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .parchead .ph{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.parchead h2{margin:0}
-.parchead .chev{margin-left:10px;flex:none;font-size:24px;line-height:1;color:var(--muted);transition:transform .2s}.parcs.aberta .parchead .chev,.orc.aberta .parchead .chev{transform:rotate(90deg)}
+.parchead .chev{margin-left:10px;flex:none;font-size:24px;line-height:1;color:var(--muted);transition:transform .2s}.parcs.aberta .parchead .chev,.orc.aberta .parchead .chev,.anelsec.aberta .parchead .chev{transform:rotate(90deg)}
+.anelbox{display:grid;grid-template-columns:140px 1fr;gap:16px;align-items:center;margin:4px 0 10px;cursor:pointer}
+.anel{width:140px;height:140px}.anel-l{font-size:9px;fill:var(--muted);font-family:var(--body,inherit)}.anel-v{font-size:11.5px;font-weight:700;fill:var(--ink);font-family:var(--display)}
+.anel-leg{display:flex;flex-direction:column;gap:6px;min-width:0}.anel-leg div{display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;font-size:13.5px}
+.anel-leg i{width:10px;height:10px;border-radius:3px}.anel-leg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.anel-leg b{font-weight:600}
+.bar .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:1px}
 .parcver{background:none;border:0;border-top:1px solid var(--line);padding:10px 0 0;width:100%;text-align:left;color:var(--accent);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .parcrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .parcrow .pn{display:flex;flex-direction:column;min-width:0}.parcrow .pn b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.parcrow .pn small{color:var(--muted);font-size:12.5px}
@@ -285,6 +290,27 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2.5px soli
 .accard b{font-size:15px}.accard small{display:block;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .accard .actions{margin-top:4px}
 .acsenha{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.vin{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.vin .pp{display:flex;align-items:center;gap:8px;font-weight:600;flex-wrap:wrap}.vin .ar{color:var(--muted);font-weight:700}
+.vin small{display:block;color:var(--muted);font-size:13px;line-height:1.4}
+.vtag{align-self:flex-start;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px}
+.vtag.s{background:#FFF4D6;color:#6B5000}.vtag.c{background:var(--accent-soft);color:var(--accent)}
+.av{width:28px;height:28px;border-radius:50%;background:#E0A526;color:#15201B;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
+.av.c0{background:#0E6A4E;color:#fff}.av.c1{background:#E0A526;color:#15201B}.av.c2{background:#3E8EC9;color:#fff}.av.c3{background:#C8553D;color:#fff}.av.c4{background:#7A5CC4;color:#fff}
+.vopt{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.vopt:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.vopt input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+.field label.vopt,.vck{font-size:14px;font-weight:400;color:var(--ink)}.field label.vopt b{color:var(--ink);font-weight:700}
+.vopt b{display:block;font-size:14.5px}.vopt small{color:var(--muted);font-size:12.5px;line-height:1.35}
+.vck{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}.vck input{accent-color:var(--accent);width:18px;height:18px;margin-top:1px;flex:none}
+#frmVinculo[data-tipo="conectado"] .so-sup,#frmVinculo[data-tipo="supervisao"] .so-con{display:none}
+.patr .tot{font-family:var(--display);font-size:28px;font-weight:700;margin:-2px 0 8px}
+.patr .kp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}.patr .kp div{background:var(--sunk);border-radius:12px;padding:10px 12px}.patr .kp small{color:var(--muted);font-size:12px;display:block}.patr .kp b{font-size:16px}
+.patr .pr{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.patr .pr:last-of-type{border-bottom:0}
+.patr .pr .grow{flex:1;min-width:0}.patr .pr b{display:block}.patr .pr small{color:var(--muted);font-size:12.5px;display:block}.patr .pr .v{text-align:right}
+.patr .parcver{border-top:1px solid var(--line)}
+.supbar{background:#FFF4D6;border:1px solid #E9CF83;color:#5A4300;border-radius:14px;padding:10px 12px 10px 14px;font-size:13.5px;display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.supbar span{flex:1}.supbar b{color:#3D2E00}.supbar .btn{flex:none}
 .relrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.relrow .btn{flex:none}
 .banner.fechar{border-color:var(--accent);background:var(--accent-soft)}
 .banner.fechado{background:var(--sunk)}
@@ -512,13 +538,14 @@ function viewInicio(){
   const temEx = state.items.some(i=>i.exemplo);
   return `${bannerFechar(proximoAFechar())}
   ${temEx && !state.readOnly ? `<div class="banner"><span>Os lançamentos marcados como <b>exemplo</b> mostram como o app funciona. Apague quando for usar com seus dados.</span><button class="btn" id="clearEx">Apagar exemplos</button></div>`:""}
-  ${nomeExibido()?`<div class="hello">Olá, ${esc(nomeExibido())}</div>`:""}
+  ${state.vendo? `<div class="hello">Finanças de ${esc(state.vendo.nome||"")}</div>` : nomeExibido()?`<div class="hello">Olá, ${esc(nomeExibido())}</div>`:""}
   <section class="card hero">
-    <span class="label">Meus recursos</span>
+    <span class="label">${state.vendo? "Recursos" : "Meus recursos"}</span>
     <span class="big ${recursos<0?"neg":""}">${fmt(recursos)}</span>
     <span class="sub"><button class="linkbtn" id="editSaldo">Saldo em caixa: ${fmt(saldo)}</button> · Em investimento: <b>${fmt(investido)}</b></span>
     <span class="sub">Caixa previsto no fim de ${esc(monthName(...state.month.split("-").map(Number)).split(" de ")[0])}: <b class="${previsto<0?"neg":""}">${fmt(previsto)}</b></span>
   </section>
+  ${quadroPatrimonio()}
   ${quadroOrcamento(state.month)}
   <section class="kpis tres">
     <div class="kpi"><span class="label">A receber no mês</span><b class="pos">${fmt(aReceber)}</b><small>em aberto</small></div>
@@ -651,10 +678,26 @@ function viewRel(){
     <div class="kpi"><span class="label">Saldo do mês</span><b class="${recRealiz-desRealiz<0?"neg":"pos"}">${fmt(recRealiz-desRealiz)}</b><small>entrou menos saiu</small></div>
     <div class="kpi"><span class="label">Lançamentos</span><b>${mes.length}</b><small>${mes.filter(i=>!i.pago).length} em aberto</small></div>
   </section>
-  <section class="card sec">
-    <div class="sechead"><h2>Para onde foi o dinheiro</h2><span class="label">saídas</span></div>
-    ${G.length? `<div class="bars">${G.map(([c,v])=>`<div class="bar"><div class="t"><span>${esc(c)}</span><span><b>${fmt(v)}</b> <span style="color:var(--muted)">${(v/gastos*100).toFixed(0)}%</span></span></div><div class="track"><div class="fill" style="width:${(v/maxD*100).toFixed(1)}%"></div></div></div>`).join("")}</div>` : `<div class="empty">Sem saídas neste mês.</div>`}
+  <section class="card sec anelsec${state.anelAberto?" aberta":""}">
+    ${anelGastos(G,gastos,maxD)}
   </section>${meiosRel(mes)}`;
+}
+
+// Para onde foi o dinheiro: anel com as categorias; ao tocar, abre a lista detalhada.
+const CORES_ANEL=["#0E6A4E","#E0A526","#3E8EC9","#C8553D","#7A5CC4","#2FA38C","#D77FA1","#8A9A5B"];
+function anelGastos(G,gastos,maxD){
+  const head=`<button type="button" class="parchead" data-aneltoggle="1" aria-expanded="${!!state.anelAberto}"><span class="ph"><h2>Para onde foi o dinheiro</h2><span class="label">saídas</span></span><span class="chev" aria-hidden="true">›</span></button>`;
+  if(!G.length) return head+`<div class="empty">Sem saídas neste mês.</div>`;
+  // até 7 fatias; o resto vira "Outros"
+  const top=G.slice(0,7), resto=G.slice(7).reduce((a,[,v])=>a+v,0);
+  const fat=resto? [...top,["Outros",resto]] : top;
+  const R=56, C=2*Math.PI*R; let acc=0;
+  const arcos=fat.map(([c,v],i)=>{ const f=v/gastos, len=Math.max(0,f*C-1.5); const a=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${CORES_ANEL[i%CORES_ANEL.length]}" stroke-width="15" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-acc*C}" transform="rotate(-90 70 70)"/>`; acc+=f; return a; }).join("");
+  const svg=`<svg viewBox="0 0 140 140" class="anel" role="img" aria-label="Saídas por categoria">${arcos}<text x="70" y="63" text-anchor="middle" class="anel-l">Saídas</text><text x="70" y="80" text-anchor="middle" class="anel-v">${esc(fmt(gastos).replace(",00",""))}</text></svg>`;
+  const leg=`<div class="anel-leg">${fat.map(([c,v],i)=>`<div><i style="background:${CORES_ANEL[i%CORES_ANEL.length]}"></i><span>${esc(c)}</span><b>${Math.round(v/gastos*100)}%</b></div>`).join("")}</div>`;
+  const cor=c=>{ const i=fat.findIndex(x=>x[0]===c); return CORES_ANEL[(i<0? fat.length-1 : i)%CORES_ANEL.length]; };
+  const lista=`<div class="bars">${G.map(([c,v])=>`<div class="bar"><div class="t"><span><i class="dot" style="background:${cor(c)}"></i>${esc(c)}</span><span><b>${fmt(v)}</b> <span style="color:var(--muted)">${(v/gastos*100).toFixed(0)}%</span></span></div><div class="track"><div class="fill" style="width:${(v/maxD*100).toFixed(1)}%;background:${cor(c)}"></div></div></div>`).join("")}</div>`;
+  return head+`<div class="anelbox" data-aneltoggle="1">${svg}${leg}</div>`+(state.anelAberto? lista : `<button type="button" class="parcver" data-aneltoggle="1">Ver detalhes por categoria</button>`);
 }
 
 /* ---------- configurações ---------- */
@@ -754,6 +797,103 @@ function cfgCats(){
     <div class="list">${list.map(linha).join("")}</div>
   </section>`;
 }
+/* ---------- patrimônio somado e vínculos entre contas ---------- */
+// Cada conta publica só os totais (caixa e reservas) para quem estiver ligada a ela. Os lançamentos continuam privados.
+let resumoTimer=null; const r2=v=>Math.round((Number(v)||0)*100)/100;
+function publicarResumoLogo(){ if(state.readOnly || !state.db || !itensOk || !cfgOk) return; clearTimeout(resumoTimer); resumoTimer=setTimeout(publicarResumo,2500); }
+function aplicadoNoMes(k){ return state.items.filter(i=>isInv(i) && i.pago && ym(i.dataPagamento||i.vencimento)===k).reduce((a,i)=>a+sinalRes(i),0); }
+async function publicarResumo(){
+  if(state.readOnly || !state.db) return;
+  const hoje=todayStr(), r={caixa:r2(caixaHoje()), reservas:r2(reservaHoje()), aplicadoMes:r2(aplicadoNoMes(ym(hoje))), mes:ym(hoje)};
+  const ant=state.resumoSalvo||{};
+  if(["caixa","reservas","aplicadoMes","mes"].every(k=>ant[k]===r[k]) && String(ant.em||"").slice(0,10)===hoje) return;
+  try{ await state.db.doc(state.base+"/resumo").set({...r, em:new Date().toISOString()}); }catch(_){ }
+}
+async function carregarPatrimonio(){
+  try{ const {data,error}=await sb.rpc("keepy_patrimonio"); if(error) throw error; state.patr=data||[]; }catch(_){ state.patr=state.patr||[]; }
+  if(state.vendo){ const r=state.patr.find(x=>x.user_id===state.vendo.uid); state.vendo.nome = r? primeiroNome(r) : ""; state.vendo.negado = !(r&&r.pode_ver); }
+  if(state.loaded) render();
+}
+const primeiroNome = r => ((r.nome||"").trim().split(" ")[0]) || r.usuario || "";
+function quadroPatrimonio(){
+  const lista=state.patr||[];
+  if(state.vendo || lista.length<2) return "";
+  const hoje=todayStr(), mesHoje=ym(hoje);
+  const pessoas=lista.map(r=>{
+    if(r.voce) return {r, nome:nomeExibido()||primeiroNome(r), caixa:caixaHoje(), res:reservaHoje(), apl:aplicadoNoMes(mesHoje), em:hoje, ok:true};
+    const z=r.resumo||{};
+    return {r, nome:primeiroNome(r), caixa:Number(z.caixa)||0, res:Number(z.reservas)||0, apl: z.mes===mesHoje? Number(z.aplicadoMes)||0 : 0, em:String(z.em||"").slice(0,10), ok:!!r.resumo};
+  }).sort((a,b)=>(b.r.voce-a.r.voce)||a.nome.localeCompare(b.nome));
+  const cx=pessoas.reduce((a,p)=>a+p.caixa,0), rs=pessoas.reduce((a,p)=>a+p.res,0);
+  const dt=d=>d? d.split("-").reverse().slice(0,2).join("/") : "";
+  const nota=p=> p.r.voce? "Você" : !p.ok? "ainda não abriu o Keepy" : p.apl>0? `+ ${fmt(p.apl)} aplicados no mês` : p.apl<0? `− ${fmt(-p.apl)} resgatados no mês` : p.em && p.em<hoje? `atualizado em ${dt(p.em)}` : p.r.pode_ver? "você acompanha" : "só os totais";
+  const sem=v=>fmt(v).replace("R$","").trim();
+  const linha=(p,i)=>`<div class="pr"><span class="av c${i%5}">${esc((p.nome||"?")[0].toUpperCase())}</span><div class="grow"><b>${esc(p.nome)}</b><small>caixa ${sem(p.caixa)} · reservas ${sem(p.res)}</small></div><div class="v"><b>${fmt(p.caixa+p.res)}</b><small>${nota(p)}</small></div></div>`;
+  const ver=pessoas.filter(p=>p.r.pode_ver).map(p=>`<button type="button" class="parcver" data-verconta="${esc(p.r.user_id)}">Ver as finanças de ${esc(p.nome)}</button>`).join("");
+  return `<section class="card sec patr">
+    <div class="sechead"><h2>Patrimônio somado</h2><span class="label">caixa + reservas</span></div>
+    <div class="tot ${cx+rs<0?"neg":""}">${fmt(cx+rs)}</div>
+    <div class="kp"><div><small>Caixa</small><b>${fmt(cx)}</b></div><div><small>Reservas</small><b>${fmt(rs)}</b></div></div>
+    ${pessoas.map(linha).join("")}
+    ${ver}
+  </section>`;
+}
+async function carregarVinculos(){
+  const {data,error}=await sb.from("vinculos").select("id,tipo,a,b,b_ve_soma,criado_em").order("criado_em");
+  state.vinculos = error? (state.vinculos||[]) : (data||[]);
+  if(state.tab==="config" && state.cfgTab==="acessos") render();
+}
+function cfgVinculos(){
+  const us=state.acessos||[], nm=id=>{ const u=us.find(x=>x.id===id); return u? (u.nome||usuarioDe(u.email)) : "Conta removida"; };
+  const idx=id=>Math.max(0,us.findIndex(x=>x.id===id));
+  const av=id=>`<span class="av c${idx(id)%5}">${esc(nm(id)[0].toUpperCase())}</span>`;
+  const vs=state.vinculos||[];
+  const ed=state.vnEdit && state.vnEdit!=="novo"? vs.find(v=>v.id===state.vnEdit) : null;
+  const tipo=ed? ed.tipo : (state.vnTipo||"supervisao");
+  const opts=sel=>us.map(u=>`<option value="${u.id}" ${u.id===sel?"selected":""}>${esc(u.nome||usuarioDe(u.email))}</option>`).join("");
+  const form=`<form id="frmVinculo" data-tipo="${tipo}" data-id="${ed?ed.id:""}" novalidate class="acsenha">
+    <div class="field"><label>Tipo</label>
+      <label class="vopt"><input type="radio" name="vnTipo" value="supervisao" ${tipo==="supervisao"?"checked":""}><span><b>Supervisão</b><small>Uma pessoa acompanha as finanças da outra, somente leitura. Ex.: pai e filho, casal.</small></span></label>
+      <label class="vopt" style="margin-top:8px"><input type="radio" name="vnTipo" value="conectado" ${tipo==="conectado"?"checked":""}><span><b>Contas conectadas</b><small>As duas pessoas veem só o Patrimônio somado (caixa + reservas). Ninguém vê os lançamentos da outra.</small></span></label>
+    </div>
+    <div class="field"><label for="vnA"><span class="so-sup">Quem supervisiona</span><span class="so-con">Pessoa 1</span></label><select id="vnA">${opts(ed? ed.a : state.uid)}</select></div>
+    <div class="field"><label for="vnB"><span class="so-sup">Quem é supervisionado</span><span class="so-con">Pessoa 2</span></label><select id="vnB"><option value="">Escolha…</option>${opts(ed? ed.b : "")}</select></div>
+    <label class="vck so-sup"><input type="checkbox" id="vnSoma" ${ed&&ed.b_ve_soma?"checked":""}><span>A pessoa supervisionada também vê o Patrimônio somado</span></label>
+    <div class="err" id="vnErr" hidden></div>
+    <div class="actions">${ed?`<button class="btn" type="button" data-vncancel="1">Cancelar</button>`:""}<button class="btn primary" type="submit" id="vnGo">${ed?"Salvar vínculo":"Criar vínculo"}</button></div>
+  </form>`;
+  const card=v=>`<div class="vin">
+    <span class="vtag ${v.tipo==="supervisao"?"s":"c"}">${v.tipo==="supervisao"?"Supervisão":"Contas conectadas"}</span>
+    <div class="pp">${av(v.a)}${esc(nm(v.a))} <span class="ar">${v.tipo==="supervisao"?"→":"↔"}</span> ${av(v.b)}${esc(nm(v.b))}</div>
+    <small>${v.tipo==="supervisao"? `${esc(nm(v.a))} vê as finanças de ${esc(nm(v.b))} (somente leitura).${v.b_ve_soma? ` ${esc(nm(v.b))} também vê o Patrimônio somado.` : ""}` : "As duas pessoas veem o Patrimônio somado. Os lançamentos de cada uma continuam privados."}</small>
+    ${state.vnEdit===v.id? form : `<div class="actions"><button type="button" class="btn sm" data-vnedit="${v.id}">Editar</button><button type="button" class="btn sm danger" data-vnrem="${v.id}">Desfazer vínculo</button></div>`}
+  </div>`;
+  return `<section class="card sec">
+    <div class="sechead"><h2>Vínculos entre contas</h2><button type="button" class="btn sm ${state.vnEdit==="novo"?"":"primary"}" id="vnNovoBtn">${state.vnEdit==="novo"?"Cancelar":"+ Novo vínculo"}</button></div>
+    <p class="muted" style="font-size:14px">Você decide quem acompanha quem. Só o administrador cria, muda ou desfaz vínculos, e as pessoas não recebem aviso.</p>
+    ${state.vnEdit==="novo"? form : ""}
+    ${!state.vinculos? `<p class="muted">${us.length?"Carregando…":""}</p>` : vs.length? `<div class="aclist">${vs.map(card).join("")}</div>` : state.vnEdit==="novo"? "" : `<p class="muted" style="font-size:14px">Nenhum vínculo ainda.</p>`}
+  </section>`;
+}
+async function salvarVinculo(f){
+  const er=$("vnErr"), b=$("vnGo"), tipo=f.dataset.tipo, a=$("vnA").value, bb=$("vnB").value, soma=tipo==="supervisao" && $("vnSoma").checked;
+  er.hidden=true; const falha=t=>{ er.textContent=t; er.hidden=false; };
+  if(!a || !bb) return falha("Escolha as duas pessoas.");
+  if(a===bb) return falha("Escolha duas pessoas diferentes.");
+  b.disabled=true;
+  const reg={tipo, a, b:bb, b_ve_soma:soma};
+  const {error} = f.dataset.id? await sb.from("vinculos").update(reg).eq("id",f.dataset.id) : await sb.from("vinculos").insert(reg);
+  if(error){ b.disabled=false; return falha(error.code==="23505"? "Essas duas pessoas já têm um vínculo. Edite o que já existe." : "Não foi possível salvar agora."); }
+  state.vnEdit=null; toast(f.dataset.id? "Vínculo atualizado" : "Vínculo criado"); await carregarVinculos(); carregarPatrimonio();
+}
+async function removerVinculo(btn){
+  if(!btn.dataset.armed){ btn.dataset.armed="1"; btn.classList.add("armed"); btn.textContent="Confirmar: desfazer"; return; }
+  btn.disabled=true;
+  const {error}=await sb.from("vinculos").delete().eq("id",btn.dataset.vnrem);
+  if(error){ toast("Não foi possível desfazer agora."); btn.disabled=false; return; }
+  toast("Vínculo desfeito"); await carregarVinculos(); carregarPatrimonio();
+}
+
 /* ---------- acessos (administrador) ---------- */
 async function chamaAcessos(body){
   const {data, error} = await sb.functions.invoke("acessos", {body});
@@ -762,6 +902,7 @@ async function chamaAcessos(body){
 }
 async function carregarAcessos(){
   state.acCarregando=true; render();
+  carregarVinculos();
   const r=await chamaAcessos({acao:"listar"});
   state.acCarregando=false; state.acErro = r.erro? "Não foi possível carregar os acessos agora." : ""; if(!r.erro) state.acessos=r.usuarios||[];
   if(state.tab==="config" && state.cfgTab==="acessos") render();
@@ -823,7 +964,8 @@ function cfgAcessos(){
     </form>` : ""}
     ${state.acErro? `<div class="err">${state.acErro}</div>` : ""}
     ${!lista? `<p class="muted">${state.acCarregando?"Carregando…":""}</p>` : `<div class="aclist">${lista.map(card).join("")}</div>`}
-  </section>`;
+  </section>
+  ${lista? cfgVinculos() : ""}`;
 }
 function cfgSair(){
   const me=state.me||{};
@@ -871,7 +1013,11 @@ function render(){
   if(!state.loaded){ return; }
   if(!state.db){ $("main").innerHTML=`<div class="card empty">Não foi possível carregar seus dados. Verifique a conexão e abra o Keepy de novo.</div>`; return; }
   const ae=document.activeElement, focada = ae && ae.id==="fBusca", pos = focada? ae.selectionStart : 0;
-  $("main").innerHTML = state.tab==="inicio"? viewInicio() : state.tab==="lanc"? viewLanc() : state.tab==="config"? viewConfig() : state.tab==="cartoes"? viewCartoes() : viewRel();
+  if(state.vendo && state.tab==="config") state.tab="inicio";
+  $("cfgBtn").hidden = !!state.vendo;
+  if(state.vendo && state.vendo.negado){ $("main").innerHTML=`<section class="card sec"><h2>Sem acesso</h2><p>Você não tem acesso às finanças dessa pessoa.</p><div class="actions"><button class="btn primary" type="button" data-voltarminhas="1">Voltar às minhas finanças</button></div></section>`; return; }
+  $("main").innerHTML = (state.vendo? `<div class="supbar"><span>Você está vendo as finanças de <b>${esc(state.vendo.nome||"outra pessoa")}</b>. Somente leitura.</span><button class="btn sm" type="button" data-voltarminhas="1">Voltar às minhas</button></div>` : "") + (state.tab==="inicio"? viewInicio() : state.tab==="lanc"? viewLanc() : state.tab==="config"? viewConfig() : state.tab==="cartoes"? viewCartoes() : viewRel());
+  publicarResumoLogo();
   if(focada && $("fBusca")){ const el=$("fBusca"); el.focus(); try{ el.setSelectionRange(pos,pos); }catch(e){} }
 }
 
@@ -900,6 +1046,7 @@ async function marcarAtraso(it){
   toast(`${baseDesc} passou para 1º de ${nomeMes(k)}. Lá você pode lançar juros e multa.`);
 }
 function openAtraso(it){
+  if(state.readOnly) return;
   const k=addMonths(ym(it.vencimento),1), mes=nomeMesSo(k), novo=state.items.find(i=>i.id===it.atrasoPara);
   $("sheetRoot").innerHTML=`<div class="sheet-bg" id="sbg"><div class="sheet">
     <div class="sechead"><h2>Em atraso</h2><button type="button" class="iconbtn" id="sx" aria-label="Fechar">✕</button></div>
@@ -1934,7 +2081,7 @@ async function reabrirMes(btn){
   }catch(e){ toast("Não foi possível reabrir agora."); btn.disabled=false; }
 }
 function bannerFechar(k, ondeLanc){
-  if(!k) return "";
+  if(!k || state.readOnly) return "";
   const mes=nomeMes(k).split(" de ")[0];
   return `<div class="banner fechar"><span><b>${cap1(mes)} terminou.</b> Confira os lançamentos e feche o mês. Depois de fechado, ninguém mais altera ${mes}${state.cfg.backupEmail?` e o relatório em PDF vai para o seu e-mail`:" e o relatório em PDF fica guardado"}.</span>${ondeLanc||state.month===k? "" : `<button class="btn sm" data-vermes="${k}">Ver ${mes}</button>`}<button class="btn primary sm" data-fecharmes="${k}">Fechar ${mes}</button></div>`;
 }
@@ -2027,6 +2174,7 @@ $("main").addEventListener("submit",async e=>{
     if(error){ b.disabled=false; return falha(/different|same/i.test(error.message)? "Escolha uma senha diferente da atual." : /weak|short|pwned|leak/i.test(error.message)? "Essa senha é fraca demais. Escolha outra." : "Não foi possível salvar a senha agora."); }
     state.trocarSenha=false; state.recuperando=false; toast("Senha salva"); render(); limpezaAutomatica(); return;
   }
+  if(f.id==="frmVinculo"){ await salvarVinculo(f); return; }
   if(f.id==="frmAcesso"){
     const er=$("acErr"), ok=$("acOk"), b=$("acGo"), nome=$("acNome").value.trim(), usuario=$("acUser").value.trim().toLowerCase(), senha=$("acSenha").value;
     er.hidden=true; ok.hidden=true; const falha=t=>{ er.textContent=t; er.hidden=false; };
@@ -2118,6 +2266,12 @@ $("main").addEventListener("click",async e=>{
   const cf=e.target.closest("[data-cfg]"); if(cf){ state.cfgTab=cf.dataset.cfg; state.editCat=null; state.editMeio=null; state.acOk=""; state.acSenhaId=null; render(); if(state.cfgTab==="acessos") carregarAcessos(); return; }
   if(e.target.closest("#acNovoBtn")){ state.acNovo=!state.acNovo; state.acOk=""; render(); return; }
   const acs=e.target.closest("[data-acsenha]"); if(acs){ state.acSenhaId = state.acSenhaId===acs.dataset.acsenha? null : acs.dataset.acsenha; state.acOk=""; render(); const i=$("asSenha"); if(i) i.focus(); return; }
+  if(e.target.closest("#vnNovoBtn")){ state.vnEdit = state.vnEdit==="novo"? null : "novo"; state.vnTipo="supervisao"; render(); return; }
+  if(e.target.closest("[data-vncancel]")){ state.vnEdit=null; render(); return; }
+  const vne=e.target.closest("[data-vnedit]"); if(vne){ state.vnEdit=vne.dataset.vnedit; render(); return; }
+  const vnr=e.target.closest("[data-vnrem]"); if(vnr){ removerVinculo(vnr); return; }
+  const vc=e.target.closest("[data-verconta]"); if(vc){ location.href=location.pathname+"?ver="+encodeURIComponent(vc.dataset.verconta); return; }
+  if(e.target.closest("[data-voltarminhas]")){ location.href=location.pathname; return; }
   const acr=e.target.closest("[data-acrem]"); if(acr){ removerAcesso(acr); return; }
   const arl=e.target.closest("[data-acrel]"); if(arl){ abrirRelatorios(arl.dataset.acrel); return; }
   const apf=e.target.closest("[data-acpdf]"); if(apf){ baixarRelatorio(apf); return; }
@@ -2148,6 +2302,7 @@ $("main").addEventListener("click",async e=>{
   const fr=e.target.closest("[data-fatura]"); if(fr && !fr.closest(".sheet")){ const [cid,k]=fr.dataset.fatura.split("|"); state.sel=null; state.tab="cartoes"; state.month=k; state.fAberta=cid; render(); window.scrollTo(0,0); return; }
   if(e.target.closest("[data-parctoggle]")){ state.parcAberta=!state.parcAberta; render(); return; }
   if(e.target.closest("[data-orctoggle]")){ state.orcAberta=!state.orcAberta; render(); return; }
+  if(e.target.closest("[data-aneltoggle]")){ state.anelAberto=!state.anelAberto; render(); return; }
   const pc=e.target.closest("[data-parc]"); if(pc){ const it=state.items.find(i=>i.id===pc.dataset.parc); if(it) openSheet(it); return; }
   const row=e.target.closest(".row"); if(row){
     if(state.sel && state.tab==="lanc"){ const id=row.dataset.id; state.sel.has(id)? state.sel.delete(id) : state.sel.add(id); atualizaSel(); return; }
@@ -2169,6 +2324,7 @@ $("main").addEventListener("click",async e=>{
   }
 });
 $("main").addEventListener("change",e=>{
+  if(e.target.name==="vnTipo"){ const f=$("frmVinculo"); if(f) f.dataset.tipo=e.target.value; state.vnTipo=e.target.value; return; }
   if(e.target.name!=="ret") return;
   const k=e.target.value, b=$("rSave");
   $("retInfo").innerHTML=retInfoTxt(k);
@@ -2207,7 +2363,7 @@ $("selBar").addEventListener("click",async e=>{
 // Mesmo formato de antes: documentos de configuração (geral, categorias, meios) e lançamentos.
 // Tudo fica na tabela docs, protegida por usuário; o app mantém uma cópia em memória e sincroniza em tempo real.
 const novoId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,10);
-function criarStore(uid){
+function criarStore(uid, somenteLeitura){
   const cfg=new Map(), lanc=new Map(), subsL=[], subsC={};
   const emitL=()=>{ const docs=[...lanc].map(([id,d])=>({id, data:()=>d})); subsL.forEach(cb=>cb({docs})); };
   const emitC=id=>(subsC[id]||[]).forEach(cb=>{ const d=cfg.get(id); cb(d? {exists:true, data:()=>d} : {exists:false}); });
@@ -2219,12 +2375,13 @@ function criarStore(uid){
     if(apagando){ const bk=geral().backupAte||""; if(mA && mA<=f && !(bk && mA<=bk)) throw {code:"mes_fechado"}; return; }
     if((mA && mA<=f) || (mD && mD<=f)) throw {code:"mes_fechado"};
   };
-  const grava=async(col,id,data)=>{ const {error}=await sb.from("docs").upsert({user_id:uid, colecao:col, id, data, updated_at:new Date().toISOString()}); if(error) throw error; };
-  const apaga=async(col,id)=>{ const {error}=await sb.from("docs").delete().eq("user_id",uid).eq("colecao",col).eq("id",id); if(error) throw error; };
+  const ro=()=>{ if(somenteLeitura) throw {code:"somente_leitura"}; };
+  const grava=async(col,id,data)=>{ ro(); const {error}=await sb.from("docs").upsert({user_id:uid, colecao:col, id, data, updated_at:new Date().toISOString()}); if(error) throw error; };
+  const apaga=async(col,id)=>{ ro(); const {error}=await sb.from("docs").delete().eq("user_id",uid).eq("colecao",col).eq("id",id); if(error) throw error; };
   const docLanc=id=>({ id,
-    set: async d=>{ trava(lanc.get(id),d); const v=JSON.parse(JSON.stringify(d)), ant=lanc.get(id); lanc.set(id,v); emitL(); try{ await grava("lanc",id,v); }catch(e){ ant? lanc.set(id,ant) : lanc.delete(id); emitL(); throw e; } },
-    update: async u=>{ const ant=lanc.get(id); if(!ant) throw {code:"not_found"}; const v=JSON.parse(JSON.stringify({...ant,...u})); trava(ant,v); lanc.set(id,v); emitL(); try{ await grava("lanc",id,v); }catch(e){ lanc.set(id,ant); emitL(); throw e; } },
-    delete: async()=>{ const ant=lanc.get(id); trava(ant,null,true); lanc.delete(id); emitL(); try{ await apaga("lanc",id); }catch(e){ if(ant){ lanc.set(id,ant); emitL(); } throw e; } },
+    set: async d=>{ ro(); trava(lanc.get(id),d); const v=JSON.parse(JSON.stringify(d)), ant=lanc.get(id); lanc.set(id,v); emitL(); try{ await grava("lanc",id,v); }catch(e){ ant? lanc.set(id,ant) : lanc.delete(id); emitL(); throw e; } },
+    update: async u=>{ ro(); const ant=lanc.get(id); if(!ant) throw {code:"not_found"}; const v=JSON.parse(JSON.stringify({...ant,...u})); trava(ant,v); lanc.set(id,v); emitL(); try{ await grava("lanc",id,v); }catch(e){ lanc.set(id,ant); emitL(); throw e; } },
+    delete: async()=>{ ro(); const ant=lanc.get(id); trava(ant,null,true); lanc.delete(id); emitL(); try{ await apaga("lanc",id); }catch(e){ if(ant){ lanc.set(id,ant); emitL(); } throw e; } },
   });
   const colAPI={
     onSnapshot:(cb)=>{ subsL.push(cb); return ()=>{}; },
@@ -2233,17 +2390,17 @@ function criarStore(uid){
   };
   const docCfg=id=>({
     onSnapshot:(cb)=>{ (subsC[id]=subsC[id]||[]).push(cb); return ()=>{}; },
-    set: async d=>{ const v=JSON.parse(JSON.stringify(d)), ant=cfg.get(id); cfg.set(id,v); emitC(id); try{ await grava("cfg",id,v); }catch(e){ ant? cfg.set(id,ant) : cfg.delete(id); emitC(id); throw e; } },
+    set: async d=>{ ro(); const v=JSON.parse(JSON.stringify(d)), ant=cfg.get(id); cfg.set(id,v); emitC(id); try{ await grava("cfg",id,v); }catch(e){ ant? cfg.set(id,ant) : cfg.delete(id); emitC(id); throw e; } },
   });
   const api={ doc:p=>{ const k=p.split("/").pop(); return k==="conta"? {collection:()=>colAPI} : docCfg(k); } };
   api.carregar=async()=>{
     for(let de=0;;de+=1000){
-      const {data,error}=await sb.from("docs").select("colecao,id,data").order("colecao").order("id").range(de,de+999);
+      const {data,error}=await sb.from("docs").select("colecao,id,data").eq("user_id",uid).order("colecao").order("id").range(de,de+999);
       if(error) throw error;
       for(const r of data){ (r.colecao==="lanc"? lanc : cfg).set(r.id, r.data); }
       if(data.length<1000) break;
     }
-    emitL(); ["geral","categorias","meios"].forEach(emitC);
+    emitL(); ["geral","categorias","meios","resumo"].forEach(emitC);
     // Mudanças feitas em outro aparelho chegam em tempo real.
     sb.channel("docs-"+uid).on("postgres_changes",{event:"*",schema:"public",table:"docs",filter:"user_id=eq."+uid},p=>{
       const r=p.new&&p.new.id? p.new : p.old; if(!r||!r.colecao) return;
@@ -2254,12 +2411,13 @@ function criarStore(uid){
     }).subscribe();
   };
   api.importar=async(lista)=>{
+    ro();
     for(let i=0;i<lista.length;i+=200){
       const lote=lista.slice(i,i+200).map(x=>({user_id:uid, colecao:x.colecao, id:x.id, data:x.data, updated_at:new Date().toISOString()}));
       const {error}=await sb.from("docs").upsert(lote); if(error) throw error;
       lote.forEach(x=>(x.colecao==="lanc"? lanc : cfg).set(x.id,x.data));
     }
-    emitL(); ["geral","categorias","meios"].forEach(emitC);
+    emitL(); ["geral","categorias","meios","resumo"].forEach(emitC);
   };
   return api;
 }
@@ -2295,11 +2453,23 @@ async function importarBackup(file){
 }
 document.addEventListener("change",e=>{ if(e.target.id==="fBackup" && e.target.files[0]){ importarBackup(e.target.files[0]); e.target.value=""; } });
 
+// Supervisão: ?ver=<conta> abre as finanças de outra pessoa, somente leitura (o banco só libera se houver vínculo).
+const VER_CONTA = (new URLSearchParams(location.search).get("ver")||"").trim();
+// Na conta de outra pessoa nada pode ser alterado: os botões que mudam dados ficam bloqueados.
+document.addEventListener("click",e=>{
+  if(!state.readOnly || !state.vendo) return;
+  const b=e.target.closest("#editSaldo,#btnSel,[data-fpagar],[data-fdesfazer],#clearEx,#btnImport,[data-fecharmes],[data-gocfg],#cfgBtn,#fab");
+  if(b){ e.preventDefault(); e.stopImmediatePropagation(); toast("Somente leitura: você está vendo as finanças de outra pessoa."); }
+},true);
 async function iniciar(user){
   state.auth="ok"; state.uid=user.id; state.base="u/"+user.id;
+  const alvo = VER_CONTA && VER_CONTA!==user.id? VER_CONTA : "";
+  if(alvo){ state.readOnly=true; state.vendo={uid:alvo, nome:""}; state.base="u/"+alvo; state.tab="inicio"; }
   state.me={name:(user.user_metadata&&user.user_metadata.nome)||"", email:user.email};
   state.trocarSenha = state.trocarSenha || !!(user.user_metadata&&user.user_metadata.trocar_senha);
-  const db=criarStore(user.id); state.db=db; render();
+  const db=criarStore(alvo||user.id, !!alvo); state.db=db; render();
+  carregarPatrimonio();
+  state.db.doc(state.base+"/resumo").onSnapshot(s=>{ state.resumoSalvo = s.exists? s.data() : null; });
   colL().onSnapshot(snap=>{
     setItens(snap.docs.map(d=>({id:d.id,...d.data()})).filter(i=>i.vencimento&&typeof i.valor==="number"));
     state.loaded=true; itensOk=true; render(); limpezaAutomatica(); recorrenciaAutomatica();
@@ -2307,7 +2477,7 @@ async function iniciar(user){
   docG().onSnapshot(s=>{ state.cfg = s.exists? s.data() : {saldoInicial:0}; cfgOk=true; if(state.loaded) render(); limpezaAutomatica(); recorrenciaAutomatica(); });
   docC().onSnapshot(s=>{ state.catCfg = s.exists? s.data() : null; if(state.loaded) render(); });
   docM().onSnapshot(s=>{ state.meiosCfg = s.exists? s.data() : null; if(state.loaded) render(); });
-  try{ const {data}=await sb.from("admins").select("user_id").eq("user_id",user.id).maybeSingle(); state.admin=!!data; }catch(_){ state.admin=false; }
+  if(alvo) state.admin=false; else { try{ const {data}=await sb.from("admins").select("user_id").eq("user_id",user.id).maybeSingle(); state.admin=!!data; }catch(_){ state.admin=false; } }
   try{ await db.carregar(); }catch(e){ state.db=null; state.loaded=true; render(); }
 }
 const sb = window.supabase.createClient("https://xjczvyjkmjjesxxvaebj.supabase.co", "sb_publishable_CEWZ5cH7eO_fzrbSXIJhJw_FRGm1xT1", {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
