@@ -904,7 +904,7 @@ async function carregarAcessos(){
   state.acCarregando=true; render();
   carregarVinculos();
   const r=await chamaAcessos({acao:"listar"});
-  state.acCarregando=false; state.acErro = r.erro? "Não foi possível carregar os acessos agora." : ""; if(!r.erro) state.acessos=r.usuarios||[];
+  state.acCarregando=false; state.acErro = r.erro? "Não foi possível carregar os acessos agora." : ""; if(r.erro) conferirSessao(); if(!r.erro) state.acessos=r.usuarios||[];
   if(state.tab==="config" && state.cfgTab==="acessos") render();
 }
 async function abrirRelatorios(id){
@@ -971,7 +971,7 @@ function cfgSair(){
   const me=state.me||{};
   return `<section class="card sec">
     <h2>Sair do Keepy</h2>
-    <p>Encerra o acesso neste aparelho. Para entrar de novo, é preciso o e-mail e a senha.</p>
+    <p>Encerra o acesso neste aparelho. Para entrar de novo, é preciso o usuário e a senha.</p>
     <p class="muted" style="font-size:14px">Seus dados continuam salvos na sua conta${me.email?` (usuário ${esc(usuarioDe(me.email))})`:""}.</p>
     <div class="actions"><button type="button" class="btn danger armed" id="btnSair">Sair do Keepy</button></div>
   </section>`;
@@ -2256,7 +2256,7 @@ $("main").addEventListener("submit",async e=>{
 $("main").addEventListener("click",async e=>{
   if(e.target.closest("#btnEntrar")){ state.saiu=false; try{localStorage.removeItem("prumo.saiu")}catch(_){ } state.tab="inicio"; render(); limpezaAutomatica(); return; }
   if(e.target.closest("#btnExport")){ exportarDados(e.target.closest("#btnExport")); return; }
-  if(e.target.closest("#btnSair")){ sb.auth.signOut().finally(()=>location.reload()); return; }
+  if(e.target.closest("#btnSair")){ sairNesteAparelho(); return; }
   const fm=e.target.closest("[data-fecharmes]"); if(fm){ fecharMes(fm.dataset.fecharmes, fm); return; }
   const vm=e.target.closest("[data-vermes]"); if(vm){ state.month=vm.dataset.vermes; state.tab="lanc"; render(); window.scrollTo(0,0); return; }
   const rb=e.target.closest("[data-reabrir]"); if(rb){ reabrirMes(rb); return; }
@@ -2461,6 +2461,16 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("#editSaldo,#btnSel,[data-fpagar],[data-fdesfazer],#clearEx,#btnImport,[data-fecharmes],[data-gocfg],#cfgBtn,#fab");
   if(b){ e.preventDefault(); e.stopImmediatePropagation(); toast("Somente leitura: você está vendo as finanças de outra pessoa."); }
 },true);
+// Sai só neste aparelho e limpa a sessão guardada, mesmo que o servidor já a tenha encerrado.
+async function sairNesteAparelho(){
+  try{ await sb.auth.signOut({scope:"local"}); }catch(_){ }
+  try{ Object.keys(localStorage).filter(k=>k.startsWith("sb-")).forEach(k=>localStorage.removeItem(k)); }catch(_){ }
+  location.href=location.pathname;
+}
+// Se a sessão foi encerrada em outro lugar, volta para a tela de entrada em vez de ficar meio logado.
+async function conferirSessao(){
+  try{ const {error}=await sb.auth.getUser(); if(error && (error.status===401 || error.status===403)) sairNesteAparelho(); }catch(_){ }
+}
 async function iniciar(user){
   state.auth="ok"; state.uid=user.id; state.base="u/"+user.id;
   const alvo = VER_CONTA && VER_CONTA!==user.id? VER_CONTA : "";
@@ -2468,7 +2478,7 @@ async function iniciar(user){
   state.me={name:(user.user_metadata&&user.user_metadata.nome)||"", email:user.email};
   state.trocarSenha = state.trocarSenha || !!(user.user_metadata&&user.user_metadata.trocar_senha);
   const db=criarStore(alvo||user.id, !!alvo); state.db=db; render();
-  carregarPatrimonio();
+  carregarPatrimonio(); conferirSessao();
   state.db.doc(state.base+"/resumo").onSnapshot(s=>{ state.resumoSalvo = s.exists? s.data() : null; });
   colL().onSnapshot(snap=>{
     setItens(snap.docs.map(d=>({id:d.id,...d.data()})).filter(i=>i.vencimento&&typeof i.valor==="number"));
@@ -2483,6 +2493,7 @@ async function iniciar(user){
 const sb = window.supabase.createClient("https://xjczvyjkmjjesxxvaebj.supabase.co", "sb_publishable_CEWZ5cH7eO_fzrbSXIJhJw_FRGm1xT1", {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
 render();
 sb.auth.onAuthStateChange((ev, ses)=>{
+  if(ev==="SIGNED_OUT" && state.auth==="ok"){ sairNesteAparelho(); return; }
   if(ev==="PASSWORD_RECOVERY"){ state.trocarSenha=true; state.recuperando=true; if(ses&&ses.user&&state.auth!=="ok") iniciar(ses.user); else render(); }
 });
 (async()=>{
