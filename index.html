@@ -80,6 +80,9 @@ h2{font-family:var(--display);font-weight:700;font-size:17px;margin:0;text-wrap:
 .parchead{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:0;margin:0 0 8px;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .parchead .ph{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.parchead h2{margin:0}
 .parchead .chev{margin-left:10px;flex:none;font-size:24px;line-height:1;color:var(--muted);transition:transform .2s}.parcs.aberta .parchead .chev,.orc.aberta .parchead .chev,.anelsec.aberta .parchead .chev{transform:rotate(90deg)}
+.jt{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 12px;font-size:13px;color:var(--muted)}.jt b{color:var(--ink)}.jt i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.jsplit{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:0 0 6px;background:var(--sunk)}.jsplit i{display:block}
+.jr{padding:9px 0;border-bottom:1px solid var(--line)}.jr:last-child{border-bottom:0}.jr .t{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;margin-bottom:6px}.jr .trk{display:flex;height:8px;border-radius:99px;overflow:hidden;min-width:6px}.jr .trk i{display:block}.jr small{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
 .anelbox{display:grid;grid-template-columns:140px 1fr;gap:16px;align-items:center;margin:4px 0 10px;cursor:pointer}
 .anel{width:140px;height:140px}.anel-l{font-size:9px;fill:var(--muted);font-family:var(--body,inherit)}.anel-v{font-size:11.5px;font-weight:700;fill:var(--ink);font-family:var(--display)}
 .anel-leg{display:flex;flex-direction:column;gap:6px;min-width:0}.anel-leg div{display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;font-size:13.5px}
@@ -546,6 +549,7 @@ function viewInicio(){
     <span class="sub">Caixa previsto no fim de ${esc(monthName(...state.month.split("-").map(Number)).split(" de ")[0])}: <b class="${previsto<0?"neg":""}">${fmt(previsto)}</b></span>
   </section>
   ${quadroPatrimonio()}
+  ${quadroSaidasJuntos()}
   ${quadroOrcamento(state.month)}
   <section class="kpis tres">
     <div class="kpi"><span class="label">A receber no mês</span><b class="pos">${fmt(aReceber)}</b><small>em aberto</small></div>
@@ -766,7 +770,17 @@ function cfgCats(){
       <label class="check"><input type="checkbox" id="${pfx}Guardar" ${c.guardar?"checked":""}> Categoria de investimento</label>
       <span class="hint" style="margin-top:-6px">Os lançamentos dela são aplicações ou resgates: não contam como saída nem como renda e movem o valor entre o caixa e as reservas.</span>`;
   const linha=(c,idx)=>{
-    const [n,v]=uso(c.nome);
+    const [n,v]=uso(c.nome), trav=catTravada(tipo,c.nome), nG=Math.max(usoGrupo(tipo,c.nome),n);
+    if(state.editCat===c.nome && trav){
+      return `<form class="tedit" id="frmCatEd" data-nome="${esc(c.nome)}" data-trav="1" novalidate>
+        <div class="field"><label for="fCatNome">Nome da categoria</label><input id="fCatNome" maxlength="40" value="${esc(c.nome)}" disabled>
+        <span class="hint">🔒 ${nG===1?"Há 1 lançamento":`Há ${nG} lançamentos`} de vocês nesta categoria. Por isso ela não pode ser renomeada, excluída nem mudar de tipo.</span></div>
+        ${tipo!=="despesa"? "" : `<label class="check"><input type="checkbox" id="edDia1" ${c.dia1?"checked":""}> Sempre no dia 1º do mês</label>
+        <label class="check"><input type="checkbox" id="edGuardar" ${c.guardar?"checked":""} disabled> Categoria de investimento</label>`}
+        <div class="err" id="ceerr" hidden></div>
+        <div class="actions"><button type="button" class="btn sm" data-catcancel="1">Cancelar</button>${tipo==="despesa"?`<button type="submit" class="btn primary sm" id="ceSave">Salvar categoria</button>`:""}</div>
+      </form>`;
+    }
     if(state.editCat===c.nome){
       const outras=list.filter(x=>x.nome!==c.nome);
       return `<form class="tedit" id="frmCatEd" data-nome="${esc(c.nome)}" novalidate>
@@ -780,7 +794,7 @@ function cfgCats(){
         </div>
       </form>`;
     }
-    return `<div class="trow"><div class="info"><b style="font-weight:600">${esc(c.nome)}</b><small>${n} ${n===1?"lançamento":"lançamentos"}${v?` · ${fmt(v)}`:""}</small>${(c.dia1||c.guardar||!salvas.has(c.nome))?`<div style="display:flex;gap:4px;flex-wrap:wrap">${flags(c)}</div>`:""}</div>
+    return `<div class="trow"><div class="info"><b style="font-weight:600">${esc(c.nome)}</b><small>${state.catGrupo? `${nG} ${nG===1?"lançamento":"lançamentos"} de vocês${trav?" · 🔒":""}` : `${n} ${n===1?"lançamento":"lançamentos"}${v?` · ${fmt(v)}`:""}`}</small>${(c.dia1||c.guardar||!salvas.has(c.nome))?`<div style="display:flex;gap:4px;flex-wrap:wrap">${flags(c)}</div>`:""}</div>
       <div class="acts"><button type="button" class="btn sm" data-catmove="${idx}" data-dir="-1" aria-label="Subir ${esc(c.nome)}" ${idx===0?"disabled":""}>↑</button><button type="button" class="btn sm" data-catmove="${idx}" data-dir="1" aria-label="Descer ${esc(c.nome)}" ${idx===list.length-1?"disabled":""}>↓</button>${n?`<button type="button" class="btn sm" data-catver="${esc(c.nome)}">Ver</button>`:""}<button type="button" class="btn sm" data-catedit="${esc(c.nome)}">Editar</button></div></div>`;
   };
   return `<div class="seg">${sT("despesa","Saídas")}${sT("receita","Entradas")}</div>
@@ -794,6 +808,7 @@ function cfgCats(){
   <section class="sec">
     <div class="sechead"><h2>Categorias de ${tipo==="despesa"?"saídas":"entradas"}</h2><span class="label">${list.length}</span></div>
     <p class="muted" style="font-size:13.5px">A ordem desta lista é a mesma do formulário de lançamento.</p>
+    ${state.catGrupo? `<div class="banner"><span>Esta lista é <b>compartilhada</b> com as contas vinculadas à sua. Qualquer um pode criar e reordenar categorias. As que já têm lançamentos (🔒) não podem ser renomeadas nem excluídas.</span></div>` : ""}
     <div class="list">${list.map(linha).join("")}</div>
   </section>`;
 }
@@ -804,10 +819,16 @@ function publicarResumoLogo(){ if(state.readOnly || !state.db || !itensOk || !cf
 function aplicadoNoMes(k){ return state.items.filter(i=>isInv(i) && i.pago && ym(i.dataPagamento||i.vencimento)===k).reduce((a,i)=>a+sinalRes(i),0); }
 async function publicarResumo(){
   if(state.readOnly || !state.db) return;
-  const hoje=todayStr(), r={caixa:r2(caixaHoje()), reservas:r2(reservaHoje()), aplicadoMes:r2(aplicadoNoMes(ym(hoje))), mes:ym(hoje)};
+  const hoje=todayStr(), r={caixa:r2(caixaHoje()), reservas:r2(reservaHoje()), aplicadoMes:r2(aplicadoNoMes(ym(hoje))), mes:ym(hoje), saidas:saidasPorMes(ym(hoje))};
   const ant=state.resumoSalvo||{};
-  if(["caixa","reservas","aplicadoMes","mes"].every(k=>ant[k]===r[k]) && String(ant.em||"").slice(0,10)===hoje) return;
+  if(["caixa","reservas","aplicadoMes","mes"].every(k=>ant[k]===r[k]) && JSON.stringify(ant.saidas||{})===JSON.stringify(r.saidas) && String(ant.em||"").slice(0,10)===hoje) return;
   try{ await state.db.doc(state.base+"/resumo").set({...r, em:new Date().toISOString()}); }catch(_){ }
+}
+// Só os totais de saída por categoria (sem os lançamentos), de 3 meses antes a 3 meses depois.
+function saidasPorMes(k0){
+  const out={};
+  for(let d=-3; d<=3; d++){ const k=addMonths(k0,d), G=resumoDe(doMes(k)).G.filter(([,v])=>v>0); if(G.length) out[k]=Object.fromEntries(G.map(([c,v])=>[c||"Sem categoria", r2(v)])); }
+  return out;
 }
 async function carregarPatrimonio(){
   try{ const {data,error}=await sb.rpc("keepy_patrimonio"); if(error) throw error; state.patr=data||[]; }catch(_){ state.patr=state.patr||[]; }
@@ -837,6 +858,31 @@ function quadroPatrimonio(){
     ${pessoas.map(linha).join("")}
     ${ver}
   </section>`;
+}
+const CORES_PESSOA=["#0E6A4E","#E0A526","#3E8EC9","#C8553D","#7A5CC4"];
+function quadroSaidasJuntos(){
+  const lista=state.patr||[];
+  if(state.vendo || lista.length<2) return "";
+  const k=state.month, mesNome=nomeMes(k).split(" de ")[0];
+  const pessoas=lista.map(r=>({r, nome: r.voce? (nomeExibido()||primeiroNome(r)) : primeiroNome(r),
+    cats: r.voce? Object.fromEntries(resumoDe(doMes(k)).G) : (((r.resumo||{}).saidas||{})[k]||{}) })).sort((a,b)=>(b.r.voce-a.r.voce)||a.nome.localeCompare(b.nome));
+  pessoas.forEach((p,i)=>{ p.cor=CORES_PESSOA[i%CORES_PESSOA.length]; p.tot=Object.values(p.cats).reduce((a,v)=>a+(Number(v)||0),0); });
+  const nomes=[...new Set(pessoas.flatMap(p=>Object.keys(p.cats)))];
+  const cats=nomes.map(c=>({c, vs:pessoas.map(p=>Number(p.cats[c])||0)})).map(x=>({...x, t:x.vs.reduce((a,v)=>a+v,0)})).filter(x=>x.t>0).sort((a,b)=>b.t-a.t);
+  const total=cats.reduce((a,x)=>a+x.t,0), aberta=!!state.juntoAberto;
+  const head=`<button type="button" class="parchead" data-juntotoggle="1" aria-expanded="${aberta}"><span class="ph"><h2>Saídas de vocês</h2><span class="label">${esc(mesNome)}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
+  if(!total) return `<section class="card sec anelsec junto">${head}<div class="empty">Nenhuma saída de vocês em ${esc(mesNome)}.</div></section>`;
+  const split=`<div class="jsplit">${pessoas.map(p=>p.tot? `<i style="flex:${p.tot};background:${p.cor}"></i>` : "").join("")}</div>
+    <div class="jt">${pessoas.map(p=>`<span><i style="background:${p.cor}"></i>${esc(p.nome)} <b>${fmt(p.tot)}</b></span>`).join("")}</div>`;
+  const top=cats.slice(0,7), resto=cats.slice(7).reduce((a,x)=>a+x.t,0), fat=[...top.map(x=>[x.c,x.t]), ...(resto? [["Outros",resto]] : [])];
+  const R=56, C=2*Math.PI*R; let acc=0;
+  const arcos=fat.map(([c,v],i)=>{ const f=v/total, len=Math.max(0,f*C-1.5); const a=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${CORES_ANEL[i%CORES_ANEL.length]}" stroke-width="15" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-acc*C}" transform="rotate(-90 70 70)"/>`; acc+=f; return a; }).join("");
+  const svg=`<svg viewBox="0 0 140 140" class="anel" role="img" aria-label="Saídas de vocês por categoria">${arcos}<text x="70" y="63" text-anchor="middle" class="anel-l">Saídas</text><text x="70" y="80" text-anchor="middle" class="anel-v">${esc(fmt(total).replace(/,\d\d$/,""))}</text></svg>`;
+  const leg=`<div class="anel-leg">${fat.map(([c,v],i)=>`<div><i style="background:${CORES_ANEL[i%CORES_ANEL.length]}"></i><span>${esc(c)}</span><b>${Math.round(v/total*100)}%</b></div>`).join("")}</div>`;
+  const mx=cats[0].t;
+  const lista2=`<div class="jlist">${cats.map(x=>`<div class="jr"><div class="t"><span>${esc(x.c)}</span><b>${fmt(x.t)}</b></div><div class="trk" style="width:${(x.t/mx*100).toFixed(1)}%">${x.vs.map((v,i)=>v? `<i style="flex:${v};background:${pessoas[i].cor}"></i>` : "").join("")}</div><small>${x.vs.map((v,i)=>v? `${esc(pessoas[i].nome)} ${fmt(v)}` : "").filter(Boolean).join(" · ")}</small></div>`).join("")}</div>`;
+  const velho=pessoas.filter(p=>!p.r.voce && (!p.r.resumo || !(p.r.resumo.saidas)));
+  return `<section class="card sec anelsec junto${aberta?" aberta":""}">${head}${split}<div class="anelbox" data-juntotoggle="1">${svg}${leg}</div>${aberta? lista2 : `<button type="button" class="parcver" data-juntotoggle="1">Ver por categoria e por pessoa</button>`}${velho.length? `<small class="muted" style="display:block;font-size:12.5px;margin-top:6px">${velho.map(p=>esc(p.nome)).join(", ")} ainda não abriu a versão nova do Keepy; as saídas aparecem depois disso.</small>` : ""}</section>`;
 }
 async function carregarVinculos(){
   const {data,error}=await sb.from("vinculos").select("id,tipo,a,b,b_ve_soma,criado_em").order("criado_em");
@@ -2135,8 +2181,36 @@ const blobB64 = b => new Promise((ok,falha)=>{ const r=new FileReader(); r.onloa
 async function salvarCats(tipo,lista){
   const doc={ receita: catsSalvas("receita").map(c=>limpaCat(c,"receita")), despesa: catsSalvas("despesa").map(c=>limpaCat(c,"despesa")) };
   doc[tipo]=lista.map(c=>limpaCat(c,tipo));
+  if(state.catGrupo){
+    if(state.readOnly) throw {code:"somente_leitura"};
+    const {error}=await sb.rpc("keepy_salvar_categorias",{novo:doc});
+    if(error) throw (/categoria_em_uso/.test(error.message||"")? {code:"em_uso"} : error);
+    state.catCfg=doc; carregarCatsGrupo(); return;
+  }
   await docC().set(doc);
 }
+// Contas vinculadas usam uma lista de categorias só (a da conta mais antiga do grupo).
+let catsJuntou=false;
+async function carregarCatsGrupo(){
+  try{
+    const {data,error}=await sb.rpc("keepy_categorias"); if(error) throw error;
+    if(data && data.grupo){ state.catGrupo={dono:data.dono, uso:data.uso||{}, pessoas:data.pessoas}; state.catCfg=data.data||null; juntarCatsProprias(); }
+    else if(state.catGrupo){ state.catGrupo=null; state.catCfg=state.catProprio||null; }
+  }catch(_){ }
+  if(state.loaded) render();
+}
+// Ao entrar num grupo, as categorias que a pessoa já usa entram na lista compartilhada.
+async function juntarCatsProprias(){
+  if(catsJuntou || state.readOnly || !state.catGrupo || !itensOk) return; catsJuntou=true;
+  const doc={ receita: catsSalvas("receita").map(c=>limpaCat(c,"receita")), despesa: catsSalvas("despesa").map(c=>limpaCat(c,"despesa")) }; let add=0;
+  for(const t of ["receita","despesa"]){
+    const nomes=new Set(doc[t].map(c=>c.nome)), meus=(state.catProprio&&state.catProprio[t])||[];
+    for(const nome of new Set(state.items.filter(i=>i.tipo===t && !i.mov && i.categoria).map(i=>i.categoria))) if(!nomes.has(nome)){ doc[t].push(limpaCat(meus.find(c=>c.nome===nome)||{nome},t)); nomes.add(nome); add++; }
+  }
+  if(add){ const {error}=await sb.rpc("keepy_salvar_categorias",{novo:doc}); if(!error){ state.catCfg=doc; if(state.loaded) render(); } }
+}
+const usoGrupo = (tipo,nome) => state.catGrupo? (Number(state.catGrupo.uso[tipo+"|"+nome])||0) : 0;
+const catTravada = (tipo,nome) => !!state.catGrupo && Math.max(usoGrupo(tipo,nome), state.items.filter(i=>i.tipo===tipo&&i.categoria===nome).length)>0;
 /* ---------- eventos ---------- */
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{ state.tab=t.dataset.tab; try{localStorage.setItem("prumo.tab",state.tab)}catch(e){} render(); window.scrollTo(0,0); });
 $("prevM").onclick=()=>{ state.month=addMonths(state.month,-1); render(); };
@@ -2243,6 +2317,7 @@ $("main").addEventListener("submit",async e=>{
     const tipo=state.catTipo, antigo=f.dataset.nome, nome=$("fCatNome").value.trim(), er=$("ceerr");
     if(!nome){ er.textContent="A categoria precisa de um nome."; er.hidden=false; return; }
     if(catsDe(tipo).some(c=>c.nome!==antigo && norm(c.nome)===norm(nome))){ er.textContent="Já existe outra categoria com esse nome."; er.hidden=false; return; }
+    if(state.catGrupo && catTravada(tipo,antigo) && (nome!==antigo || (!!($("edGuardar")&&$("edGuardar").checked))!==!!catInfo(tipo,antigo).guardar)){ er.textContent="Esta categoria já tem lançamentos e não pode ser renomeada nem mudar de tipo."; er.hidden=false; return; }
     $("ceSave").disabled=true;
     try{
       const lista=catsDe(tipo).map(c=>c.nome===antigo? {nome, dia1: !!($("edDia1")&&$("edDia1").checked), guardar: !!($("edGuardar")&&$("edGuardar").checked)} : c);
@@ -2250,7 +2325,7 @@ $("main").addEventListener("submit",async e=>{
       if(nome!==antigo){ for(const it of state.items.filter(i=>i.tipo===tipo&&i.categoria===antigo)){ await colL().doc(it.id).update({categoria:nome}); n++; } }
       await salvarCats(tipo,lista);
       state.editCat=null; toast(n? `Categoria renomeada em ${nLanc(n)}` : "Categoria salva"); render();
-    }catch(err){ er.textContent="Não foi possível salvar agora. Verifique a conexão e tente de novo."; er.hidden=false; const b=$("ceSave"); if(b) b.disabled=false; }
+    }catch(err){ er.textContent= err&&err.code==="em_uso"? "Esta categoria já tem lançamentos (de alguém do grupo) e não pode ser renomeada, excluída nem mudar de tipo." : "Não foi possível salvar agora. Verifique a conexão e tente de novo."; er.hidden=false; const b=$("ceSave"); if(b) b.disabled=false; }
   }
 });
 $("main").addEventListener("click",async e=>{
@@ -2263,7 +2338,7 @@ $("main").addEventListener("click",async e=>{
   if(e.target.closest("#btnBackup")){ $("fBackup").click(); return; }
   if(e.target.closest("#lgEsqueci")){ esqueciSenha(); return; }
   if(e.target.closest("#cfgBack")){ state.tab=state.prevTab||"inicio"; render(); window.scrollTo(0,0); return; }
-  const cf=e.target.closest("[data-cfg]"); if(cf){ state.cfgTab=cf.dataset.cfg; state.editCat=null; state.editMeio=null; state.acOk=""; state.acSenhaId=null; render(); if(state.cfgTab==="acessos") carregarAcessos(); return; }
+  const cf=e.target.closest("[data-cfg]"); if(cf){ state.cfgTab=cf.dataset.cfg; state.editCat=null; state.editMeio=null; state.acOk=""; state.acSenhaId=null; render(); if(state.cfgTab==="acessos") carregarAcessos(); if(state.cfgTab==="categorias" && state.catGrupo) carregarCatsGrupo(); return; }
   if(e.target.closest("#acNovoBtn")){ state.acNovo=!state.acNovo; state.acOk=""; render(); return; }
   const acs=e.target.closest("[data-acsenha]"); if(acs){ state.acSenhaId = state.acSenhaId===acs.dataset.acsenha? null : acs.dataset.acsenha; state.acOk=""; render(); const i=$("asSenha"); if(i) i.focus(); return; }
   if(e.target.closest("#vnNovoBtn")){ state.vnEdit = state.vnEdit==="novo"? null : "novo"; state.vnTipo="supervisao"; render(); return; }
@@ -2289,6 +2364,7 @@ $("main").addEventListener("click",async e=>{
   }
   const cd=e.target.closest("#catDel"); if(cd){
     const f=cd.closest("form"), tipo=state.catTipo, nome=f.dataset.nome, its=state.items.filter(i=>i.tipo===tipo&&i.categoria===nome);
+    if(catTravada(tipo,nome)){ toast("Esta categoria tem lançamentos e não pode ser excluída."); return; }
     if(!cd.dataset.armed){ cd.dataset.armed="1"; cd.classList.add("armed"); cd.textContent= its.length? `Confirmar: mover ${nLanc(its.length)} e excluir` : "Confirmar exclusão"; return; }
     cd.disabled=true;
     try{
@@ -2296,12 +2372,13 @@ $("main").addEventListener("click",async e=>{
       for(const it of its) await colL().doc(it.id).update({categoria:dest});
       await salvarCats(tipo, catsDe(tipo).filter(c=>c.nome!==nome));
       state.editCat=null; toast(its.length? `Categoria excluída. ${nLanc(its.length)} ${its.length===1?"foi":"foram"} para ${dest}` : "Categoria excluída"); render();
-    }catch(err){ toast("Não foi possível excluir agora"); cd.disabled=false; }
+    }catch(err){ toast(err&&err.code==="em_uso"? "Esta categoria tem lançamentos e não pode ser excluída." : "Não foi possível excluir agora"); cd.disabled=false; }
     return;
   }
   const fr=e.target.closest("[data-fatura]"); if(fr && !fr.closest(".sheet")){ const [cid,k]=fr.dataset.fatura.split("|"); state.sel=null; state.tab="cartoes"; state.month=k; state.fAberta=cid; render(); window.scrollTo(0,0); return; }
   if(e.target.closest("[data-parctoggle]")){ state.parcAberta=!state.parcAberta; render(); return; }
   if(e.target.closest("[data-orctoggle]")){ state.orcAberta=!state.orcAberta; render(); return; }
+  if(e.target.closest("[data-juntotoggle]")){ state.juntoAberto=!state.juntoAberto; render(); return; }
   if(e.target.closest("[data-aneltoggle]")){ state.anelAberto=!state.anelAberto; render(); return; }
   const pc=e.target.closest("[data-parc]"); if(pc){ const it=state.items.find(i=>i.id===pc.dataset.parc); if(it) openSheet(it); return; }
   const row=e.target.closest(".row"); if(row){
@@ -2478,14 +2555,14 @@ async function iniciar(user){
   state.me={name:(user.user_metadata&&user.user_metadata.nome)||"", email:user.email};
   state.trocarSenha = state.trocarSenha || !!(user.user_metadata&&user.user_metadata.trocar_senha);
   const db=criarStore(alvo||user.id, !!alvo); state.db=db; render();
-  carregarPatrimonio(); conferirSessao();
+  carregarPatrimonio(); conferirSessao(); carregarCatsGrupo();
   state.db.doc(state.base+"/resumo").onSnapshot(s=>{ state.resumoSalvo = s.exists? s.data() : null; });
   colL().onSnapshot(snap=>{
     setItens(snap.docs.map(d=>({id:d.id,...d.data()})).filter(i=>i.vencimento&&typeof i.valor==="number"));
-    state.loaded=true; itensOk=true; render(); limpezaAutomatica(); recorrenciaAutomatica();
+    state.loaded=true; itensOk=true; render(); limpezaAutomatica(); recorrenciaAutomatica(); juntarCatsProprias();
   });
   docG().onSnapshot(s=>{ state.cfg = s.exists? s.data() : {saldoInicial:0}; cfgOk=true; if(state.loaded) render(); limpezaAutomatica(); recorrenciaAutomatica(); });
-  docC().onSnapshot(s=>{ state.catCfg = s.exists? s.data() : null; if(state.loaded) render(); });
+  docC().onSnapshot(s=>{ state.catProprio = s.exists? s.data() : null; if(!state.catGrupo) state.catCfg=state.catProprio; if(state.loaded) render(); });
   docM().onSnapshot(s=>{ state.meiosCfg = s.exists? s.data() : null; if(state.loaded) render(); });
   if(alvo) state.admin=false; else { try{ const {data}=await sb.from("admins").select("user_id").eq("user_id",user.id).maybeSingle(); state.admin=!!data; }catch(_){ state.admin=false; } }
   try{ await db.carregar(); }catch(e){ state.db=null; state.loaded=true; render(); }
