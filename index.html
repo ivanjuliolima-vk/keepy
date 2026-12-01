@@ -102,6 +102,16 @@ h2{font-family:var(--display);font-weight:700;font-size:17px;margin:0;text-wrap:
 .sechead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .linkbtn{border:0;background:none;color:var(--accent);font:600 13.5px var(--body);cursor:pointer;padding:4px 0}
 .list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.confbox{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0 4px;background:var(--surface)}
+.confbox .ct{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}.confbox .ct b{font-size:15px;text-align:right}.confbox .ct b .de{color:var(--muted);font-weight:500}
+.confbox .trk{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;margin:8px 0 6px}.confbox .trk i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.confbox small{color:var(--muted);font-size:12.5px;display:block}
+.confbox .bank{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px}
+.confbox .bank input{width:130px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:16px;text-align:right;background:var(--surface);color:var(--ink)}
+.ckc{width:34px;height:34px;border-radius:50%;border:2px solid #B9C1BC;background:var(--surface);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700;cursor:pointer;padding:0}
+.ckc.on{background:var(--accent);border-color:var(--accent)}
+.row.conf{background:#F3FAF6}
+.confacts{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 2px;font-size:13px;color:var(--muted)}.confacts .linkbtn{flex:none}
 .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
 .row:first-child{border-top:0}
 .row:hover{background:var(--sunk)}
@@ -434,11 +444,11 @@ function pillFor(it){
   if(s==="ok") return `<span class="pill ok">${isInv(it)? (movOf(it)==="resgate"?"Resgatado":"Aplicado") : it.tipo==="receita"?"Recebido":"Pago"}</span>`;
   return `<span class="pill open">Em aberto</span>`;
 }
-function rowHTML(it){
+function rowHTML(it, conferir){
   if(it.isFatura) return rowFatura(it);
-  const r = it.tipo==="receita";
-  return `<div class="row${state.sel&&state.sel.has(it.id)?" picked":""}" data-id="${esc(it.id)}" tabindex="0" role="${state.sel?"checkbox":"button"}"${state.sel?` aria-checked="${state.sel.has(it.id)}"`:""}>
-    ${state.sel? `<div class="ck ${state.sel.has(it.id)?"on":""}" aria-hidden="true">${state.sel.has(it.id)?"✓":""}</div>` : isInv(it)? `<div class="dot i" aria-hidden="true">⇄</div>` : `<div class="dot ${r?"r":"d"}" aria-hidden="true">${r?"↓":"↑"}</div>`}
+  const r = it.tipo==="receita", cf = conferir && !state.sel;
+  return `<div class="row${state.sel&&state.sel.has(it.id)?" picked":""}${cf&&it.conferido?" conf":""}" data-id="${esc(it.id)}" tabindex="0" role="${state.sel?"checkbox":"button"}"${state.sel?` aria-checked="${state.sel.has(it.id)}"`:""}>
+    ${state.sel? `<div class="ck ${state.sel.has(it.id)?"on":""}" aria-hidden="true">${state.sel.has(it.id)?"✓":""}</div>` : cf? `<button type="button" class="ckc${it.conferido?" on":""}" data-conf="${esc(it.id)}" aria-pressed="${!!it.conferido}" aria-label="${it.conferido?"Desmarcar":"Marcar"} ${esc(it.descricao)} como conferido">${it.conferido?"✓":""}</button>` : isInv(it)? `<div class="dot i" aria-hidden="true">⇄</div>` : `<div class="dot ${r?"r":"d"}" aria-hidden="true">${r?"↓":"↑"}</div>`}
     <div class="desc"><b>${esc(it.descricao)}</b>${it.origemAtraso?`<span class="atrtag">atrasado${(it.juros||it.multa)?` · +${fmt((it.juros||0)+(it.multa||0))}`:""}</span>`:""}
       <small><span>${brDate(it.vencimento)}</span><span>·</span>${isInv(it)?`<span class="invtag">${movOf(it)==="resgate"?"Resgate":"Aplicação"}</span><span>·</span>`:""}<span>${esc(it.categoria)}</span>${it.meio&&meioNome(it.meio)?`<span>·</span><span class="meiotag">${esc(meioNome(it.meio))}</span>`:""}${it.contato?`<span>·</span><span>${esc(it.contato)}</span>`:""}${it.recorrente?`<span class="recmark" title="Repete todo mês">↻ mensal</span>`:""}${it.exemplo?`<span class="pill ex">exemplo</span>`:""}</small></div>
     <div class="amt"><b class="${it.emAtraso?"riscado":r?"pos":"neg"}">${r?"+":"−"} ${fmt(it.valor)}</b>${pillFor(it)}</div>
@@ -1254,7 +1264,7 @@ function openSheet(it){
         } else {
           const serieInfo = it.serie? {serie:it.serie, dia:it.dia||+it.vencimento.slice(8,10), recorrente:!!it.recorrente} : {};
           const atrInfo = atr? {origemAtraso:it.origemAtraso, refMes:it.refMes||null, valorOriginal:d.valorOriginal, juros:d.juros||0, multa:d.multa||0} : {};
-          await col.doc(it.id).set({...base, ...serieInfo, ...atrInfo, exemplo: !!it.exemplo, criadoEm: it.criadoEm||new Date().toISOString(), ordem: typeof it.ordem==="number"? it.ordem : Date.now()});
+          await col.doc(it.id).set({...base, ...serieInfo, ...atrInfo, exemplo: !!it.exemplo, ...(it.conferido && base.valor===it.valor && base.meio===it.meio? {conferido:true} : {}), criadoEm: it.criadoEm||new Date().toISOString(), ordem: typeof it.ordem==="number"? it.ordem : Date.now()});
           if($("fMeioFut") && $("fMeioFut").checked){ for(const i of futMeio) await col.doc(i.id).update({meio:base.meio}); }
           if($("fAplic") && $("fAplic").checked){ for(const i of proximosDaSerie(it)) await col.doc(i.id).update({tipo:base.tipo, mov:base.mov, descricao:base.descricao, valor:base.valor, categoria:base.categoria, contato:base.contato, meio:base.meio}); }
         }
@@ -1519,8 +1529,28 @@ function viewCartoes(){
       <button type="button" class="btn sm" data-fver="${esc(c.id)}" aria-expanded="${state.fAberta===c.id}">${state.fAberta===c.id?"Esconder compras":"Ver compras"}</button>
       ${f.aberto? `<button type="button" class="btn primary sm" data-fpagar="${esc(c.id)}">Pagar ${fmt(f.aberto)}</button>` : f.its.some(i=>i.fatura===chaveFatura(c.id,k))? `<button type="button" class="btn sm" data-fdesfazer="${esc(c.id)}">Desfazer pagamento</button>` : ""}
     </div>` : ""}
-    ${state.fAberta===c.id && f.its.length? `<div class="list">${f.its.map(rowHTML).join("")}</div>` : ""}
+    ${state.fAberta===c.id && f.its.length? quadroConferencia(c,f,k)+`<div class="list">${f.its.map(i=>rowHTML(i,true)).join("")}</div>` : ""}
   </section>`; }).join("")}`;
+}
+// Conferência da fatura: marca compra por compra e compara com o total que o banco mostra.
+function quadroConferencia(c,f,k){
+  const its=f.its, tot=f.total, ok=its.filter(i=>i.conferido), conf=ok.reduce((a,i)=>a+i.valor,0), falta=tot-conf;
+  const chave=chaveFatura(c.id,k), banco=((state.cfg.faturaBanco||{})[chave]);
+  const temBanco=typeof banco==="number", dif=temBanco? Math.round((banco-tot)*100)/100 : 0;
+  const pct=tot? Math.min(100,conf/tot*100) : 0, todas=ok.length===its.length;
+  return `<div class="confbox">
+    <div class="ct"><span>Conferido</span><b>${fmt(conf)} <span class="de">de ${fmt(tot)}</span></b></div>
+    <div class="trk"><i style="width:${pct.toFixed(1)}%"></i></div>
+    <small>${todas? `Todas as ${its.length} compras conferidas ✓` : `${ok.length} de ${its.length} ${its.length===1?"compra conferida":"compras conferidas"} · faltam ${fmt(falta)}`}</small>
+    <div class="bank"><label for="fb_${esc(c.id)}">Total na fatura do banco</label><input id="fb_${esc(c.id)}" data-fbanco="${esc(chave)}" inputmode="decimal" placeholder="0,00" value="${temBanco? br2(banco) : ""}"></div>
+    ${temBanco? (Math.abs(dif)<0.005? `<div class="ct" style="margin-top:8px"><span>Diferença</span><b class="pos">Bateu certinho ✓</b></div>` : `<div class="ct" style="margin-top:8px"><span>Diferença</span><b class="neg">${fmt(Math.abs(dif))} a ${dif>0?"mais":"menos"} no banco</b></div><small style="margin-top:2px">${dif>0? "Tem algo na fatura que não foi lançado no Keepy, ou um valor diferente." : "Tem algo lançado no Keepy que não está nesta fatura, ou um valor diferente."}</small>`) : ""}
+  </div>
+  <div class="confacts"><span>Toque no círculo para marcar como conferido</span><button class="linkbtn" type="button" data-confall="${esc(c.id)}">${todas?"Desmarcar todas":"Marcar todas"}</button></div>`;
+}
+async function marcarConferido(ids, valor){
+  try{ for(const id of ids) await colL().doc(id).update({conferido:valor}); }
+  catch(e){ toast(e&&e.code==="mes_fechado"? "Este mês está fechado. Reabra o mês para mudar a conferência." : "Não foi possível salvar agora."); }
+  render();
 }
 function openPagarFatura(cardId){
   const c=meioById(cardId), k=state.month, f=faturaDe(c,k), abertos=f.its.filter(i=>!i.pago);
@@ -2402,6 +2432,8 @@ $("main").addEventListener("click",async e=>{
   if(e.target.closest("[data-juntotoggle]")){ state.juntoAberto=!state.juntoAberto; render(); return; }
   if(e.target.closest("[data-aneltoggle]")){ state.anelAberto=!state.anelAberto; render(); return; }
   const pc=e.target.closest("[data-parc]"); if(pc){ const it=state.items.find(i=>i.id===pc.dataset.parc); if(it) openSheet(it); return; }
+  const cfb=e.target.closest("[data-conf]"); if(cfb){ const it=state.items.find(i=>i.id===cfb.dataset.conf); if(it) marcarConferido([it.id], !it.conferido); return; }
+  const cfa=e.target.closest("[data-confall]"); if(cfa){ const f=faturaDe(meioById(cfa.dataset.confall), state.month), todas=f.its.every(i=>i.conferido); marcarConferido(f.its.filter(i=>!!i.conferido===todas).map(i=>i.id), !todas); return; }
   const row=e.target.closest(".row"); if(row){
     if(state.sel && state.tab==="lanc"){ const id=row.dataset.id; state.sel.has(id)? state.sel.delete(id) : state.sel.add(id); atualizaSel(); return; }
     const it=state.items.find(i=>i.id===row.dataset.id); if(it) openSheet(it); else { const a=state.atrasos.find(i=>i.id===row.dataset.id); if(a) openAtraso(a); } return; }
@@ -2422,6 +2454,9 @@ $("main").addEventListener("click",async e=>{
   }
 });
 $("main").addEventListener("change",e=>{
+  if(e.target.dataset && e.target.dataset.fbanco){ const k=e.target.dataset.fbanco, txt=e.target.value.trim(), v=parseBR(txt), m={...(state.cfg.faturaBanco||{})};
+    if(!txt) delete m[k]; else if(isFinite(v) && v>=0) m[k]=Math.round(v*100)/100; else { toast("Digite um valor, por exemplo 1.250,90"); return; }
+    salvarCfg({faturaBanco:m}).then(render).catch(()=>toast("Não foi possível salvar agora.")); return; }
   if(e.target.name==="vnTipo"){ const f=$("frmVinculo"); if(f) f.dataset.tipo=e.target.value; state.vnTipo=e.target.value; return; }
   if(e.target.name!=="ret") return;
   const k=e.target.value, b=$("rSave");
