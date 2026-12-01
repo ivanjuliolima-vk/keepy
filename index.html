@@ -111,6 +111,11 @@ h2{font-family:var(--display);font-weight:700;font-size:17px;margin:0;text-wrap:
 .ckc{width:34px;height:34px;border-radius:50%;border:2px solid #B9C1BC;background:var(--surface);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700;cursor:pointer;padding:0}
 .ckc.on{background:var(--accent);border-color:var(--accent)}
 .row.conf{background:#F3FAF6}
+.confmini{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 2px;background:var(--surface);font:inherit;color:var(--ink);cursor:pointer}
+.confmini .cm1{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}.confmini .cm1>span{color:var(--muted)}.confmini .cm1 b{font-size:14px}.confmini .de{color:var(--muted);font-weight:500}
+.confmini .trk{display:block;height:6px;border-radius:99px;background:var(--sunk);overflow:hidden;margin:7px 0 0}.confmini .trk i{display:block;height:100%;background:var(--accent)}
+.confmini .cm1 span{white-space:nowrap}.confmini .cm3{display:block;font-size:12.5px;color:var(--muted);margin-top:6px}
+.confmini .cm2{display:block;font-size:12.5px;font-weight:600;margin-top:6px}
 .confacts{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 2px;font-size:13px;color:var(--muted)}.confacts .linkbtn{flex:none}
 .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
 .row:first-child{border-top:0}
@@ -1525,6 +1530,7 @@ function viewCartoes(){
       ${pill(f)}
     </div>
     <div class="ftotal"><span class="big">${fmt(f.total)}</span><small>${f.its.length} ${f.its.length===1?"compra":"compras"}${f.status==="parcial"?` · ${fmt(f.aberto)} em aberto`:""}</small></div>
+    ${f.its.length && state.fAberta!==c.id? resumoConferencia(c,f,k) : ""}
     ${f.its.length? `<div class="actions">
       <button type="button" class="btn sm" data-fver="${esc(c.id)}" aria-expanded="${state.fAberta===c.id}">${state.fAberta===c.id?"Esconder compras":"Ver compras"}</button>
       ${f.aberto? `<button type="button" class="btn primary sm" data-fpagar="${esc(c.id)}">Pagar ${fmt(f.aberto)}</button>` : f.its.some(i=>i.fatura===chaveFatura(c.id,k))? `<button type="button" class="btn sm" data-fdesfazer="${esc(c.id)}">Desfazer pagamento</button>` : ""}
@@ -1546,6 +1552,18 @@ function quadroConferencia(c,f,k){
     ${temBanco? (Math.abs(dif)<0.005? `<div class="ct" style="margin-top:8px"><span>Diferença</span><b class="pos">Bateu certinho ✓</b></div>` : `<div class="ct" style="margin-top:8px"><span>Diferença</span><b class="neg">${fmt(Math.abs(dif))} a ${dif>0?"mais":"menos"} no banco</b></div><small style="margin-top:2px">${dif>0? "Tem algo na fatura que não foi lançado no Keepy, ou um valor diferente." : "Tem algo lançado no Keepy que não está nesta fatura, ou um valor diferente."}</small>`) : ""}
   </div>
   <div class="confacts"><span>Toque no círculo para marcar como conferido</span><button class="linkbtn" type="button" data-confall="${esc(c.id)}">${todas?"Desmarcar todas":"Marcar todas"}</button></div>`;
+}
+// Resumo da conferência com a fatura fechada (lista escondida).
+function resumoConferencia(c,f,k){
+  const its=f.its, ok=its.filter(i=>i.conferido), conf=ok.reduce((a,i)=>a+i.valor,0), tot=f.total, pct=tot? Math.min(100,conf/tot*100) : 0;
+  const banco=(state.cfg.faturaBanco||{})[chaveFatura(c.id,k)], temBanco=typeof banco==="number", dif=temBanco? Math.round((banco-tot)*100)/100 : 0;
+  const todas=ok.length===its.length;
+  return `<button type="button" class="confmini" data-fver="${esc(c.id)}">
+    <span class="cm1"><b>${todas? "Conferência completa ✓" : ok.length? "Conferência" : "Ainda não conferida"}</b><span>${ok.length} de ${its.length} ${its.length===1?"compra":"compras"}</span></span>
+    <span class="trk"><i style="width:${pct.toFixed(1)}%"></i></span>
+    <span class="cm3">${fmt(conf)} de ${fmt(tot)} conferidos</span>
+    ${temBanco? `<span class="cm2 ${Math.abs(dif)<0.005?"pos":"neg"}">${Math.abs(dif)<0.005? "Bate com a fatura do banco ✓" : `${fmt(Math.abs(dif))} a ${dif>0?"mais":"menos"} na fatura do banco`}</span>` : ""}
+  </button>`;
 }
 async function marcarConferido(ids, valor){
   try{ for(const id of ids) await colL().doc(id).update({conferido:valor}); }
