@@ -451,7 +451,7 @@ function pillFor(it){
 }
 function rowHTML(it, conferir){
   if(it.isFatura) return rowFatura(it);
-  const r = it.tipo==="receita", cf = conferir && !state.sel;
+  const r = it.tipo==="receita", cf = conferir===true && !state.sel;
   return `<div class="row${state.sel&&state.sel.has(it.id)?" picked":""}${cf&&it.conferido?" conf":""}" data-id="${esc(it.id)}" tabindex="0" role="${state.sel?"checkbox":"button"}"${state.sel?` aria-checked="${state.sel.has(it.id)}"`:""}>
     ${state.sel? `<div class="ck ${state.sel.has(it.id)?"on":""}" aria-hidden="true">${state.sel.has(it.id)?"✓":""}</div>` : cf? `<button type="button" class="ckc${it.conferido?" on":""}" data-conf="${esc(it.id)}" aria-pressed="${!!it.conferido}" aria-label="${it.conferido?"Desmarcar":"Marcar"} ${esc(it.descricao)} como conferido">${it.conferido?"✓":""}</button>` : isInv(it)? `<div class="dot i" aria-hidden="true">⇄</div>` : `<div class="dot ${r?"r":"d"}" aria-hidden="true">${r?"↓":"↑"}</div>`}
     <div class="desc"><b>${esc(it.descricao)}</b>${it.origemAtraso?`<span class="atrtag">atrasado${(it.juros||it.multa)?` · +${fmt((it.juros||0)+(it.multa||0))}`:""}</span>`:""}
