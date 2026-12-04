@@ -1613,13 +1613,15 @@ function renderSelBar(){
   const bar=$("selBar"); if(!bar) return;
   if(!state.sel){ bar.innerHTML=""; return; }
   const n=state.sel.size, vis=visiveisLanc().filter(i=>!i.isFatura), todos=vis.length && vis.every(i=>state.sel.has(i.id));
-  const sel=state.items.filter(i=>state.sel.has(i.id));
+  const sel=state.items.filter(i=>state.sel.has(i.id)), aPagar=sel.filter(podePagarLote);
   bar.innerHTML=`<div class="selbar" role="region" aria-label="Lançamentos selecionados"><div class="wrap selin">
     <div class="selinfo"><b>${n? `${n} ${n===1?"selecionado":"selecionados"}` : "Toque nos lançamentos para selecionar"}</b>${n?`<span class="hint">${fmt(somar(sel,"receita"))} em entradas · ${fmt(somar(sel,"despesa"))} em saídas</span>`:""}
       ${vis.length?`<button type="button" class="linkbtn" id="selAll">${todos?"Limpar os desta lista":`Selecionar todos desta lista (${vis.length})`}</button>`:""}</div>
-    <div class="selacts"><button type="button" class="btn sm" id="selCancel">Cancelar</button><button type="button" class="btn sm" id="selCat" ${n?"":"disabled"}>Categoria</button><button type="button" class="btn sm" id="selMeio" ${n?"":"disabled"}>Pagamento</button><button type="button" class="btn sm" id="selRep" ${n?"":"disabled"}>Replicar</button><button type="button" class="btn sm danger" id="selDel" ${n?"":"disabled"}>Excluir</button></div>
+    <div class="selacts"><button type="button" class="btn sm" id="selCancel">Cancelar</button><button type="button" class="btn sm primary" id="selPagar" ${aPagar.length?"":"disabled"}>${aPagar.length? `Pagar ${aPagar.length}` : "Pagar"}</button><button type="button" class="btn sm" id="selCat" ${n?"":"disabled"}>Categoria</button><button type="button" class="btn sm" id="selMeio" ${n?"":"disabled"}>Pagamento</button><button type="button" class="btn sm" id="selRep" ${n?"":"disabled"}>Replicar</button><button type="button" class="btn sm danger" id="selDel" ${n?"":"disabled"}>Excluir</button></div>
   </div></div>`;
 }
+// Pagar em lote: só o que está em aberto (compras no cartão são pagas pela fatura).
+const podePagarLote = i => !i.pago && !i.isFatura && !isCredito(i) && !i.emAtraso;
 function atualizaSel(){ const box=$("lancList"); if(box) box.innerHTML=listaLanc(); renderSelBar(); }
 async function ajustaSeriesAposExcluir(excluidos){
   // Se a exclusão tirou o fim de uma série recorrente, a recorrência para ali (senão o app recriaria os meses apagados).
@@ -2494,6 +2496,15 @@ $("selBar").addEventListener("click",async e=>{
   if(e.target.closest("#selCancel")){ state.sel=null; render(); return; }
   if(e.target.closest("#selAll")){ const vis=visiveisLanc().filter(i=>!i.isFatura).map(i=>i.id); const todos=vis.length && vis.every(id=>state.sel.has(id)); vis.forEach(id=> todos? state.sel.delete(id) : state.sel.add(id)); atualizaSel(); return; }
   if(e.target.closest("#selRep")){ if(state.sel.size) openRepLote(); return; }
+  const pg=e.target.closest("#selPagar"); if(pg){
+    const its=state.items.filter(i=>state.sel.has(i.id) && podePagarLote(i)); if(!its.length) return;
+    if(!pg.dataset.armed){ pg.dataset.armed="1"; pg.classList.add("armed"); pg.textContent=`Confirmar: pagar ${its.length}`; return; }
+    pg.disabled=true; let n=0; const hoje=todayStr();
+    try{ for(const it of its){ await colL().doc(it.id).update({pago:true, dataPagamento:hoje}); n++; pg.textContent=`Pagando ${n} de ${its.length}…`; }
+      state.sel=null; render(); toast(`${n} ${n===1?"lançamento marcado como pago":"lançamentos marcados como pagos"}`); }
+    catch(err){ toast(err&&err.code==="mes_fechado"? `Parou no mês fechado: ${n} de ${its.length} foram pagos.` : `O pagamento parou: ${n} de ${its.length} foram marcados.`); state.sel=null; render(); }
+    return;
+  }
   if(e.target.closest("#selCat")){ if(state.sel.size) openCatLote(); return; }
   if(e.target.closest("#selMeio")){ if(state.sel.size) openMeioLote(); return; }
   const del=e.target.closest("#selDel"); if(del && state.sel.size){
