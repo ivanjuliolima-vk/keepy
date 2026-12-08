@@ -111,6 +111,9 @@ h2{font-family:var(--display);font-weight:700;font-size:17px;margin:0;text-wrap:
 .ckc{width:34px;height:34px;border-radius:50%;border:2px solid #B9C1BC;background:var(--surface);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700;cursor:pointer;padding:0}
 .ckc.on{background:var(--accent);border-color:var(--accent)}
 .row.conf{background:#F3FAF6}
+.catverbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--accent-soft);border-radius:14px;padding:12px 14px;margin:4px 0 6px}
+.catverbar .label{display:block}.catverbar b{display:block;font-size:17px}.catverbar small{color:var(--muted);font-size:13px}.catverbar .btn{flex:none}
+.catgrp{display:flex;justify-content:space-between}
 .confmini{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 2px;background:var(--surface);font:inherit;color:var(--ink);cursor:pointer}
 .confmini .cm1{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}.confmini .cm1>span{color:var(--muted)}.confmini .cm1 b{font-size:14px}.confmini .de{color:var(--muted);font-weight:500}
 .confmini .trk{display:block;height:6px;border-radius:99px;background:var(--sunk);overflow:hidden;margin:7px 0 0}.confmini .trk i{display:block;height:100%;background:var(--accent)}
@@ -651,6 +654,7 @@ function casaBusca(it,q){
 function visiveisLanc(){
   const q=norm(state.busca);
   // A pesquisa procura só no mês escolhido (inclui as compras do cartão uma a uma).
+  if(state.catVer){ const {tipo,nome}=state.catVer; return todosItens().filter(i=>i.categoria===nome && (i.tipo===tipo || (tipo==="despesa" && isInv(i) && movOf(i)!=="rendimento"))).sort((a,b)=>b.vencimento.slice(0,7).localeCompare(a.vencimento.slice(0,7))||a.vencimento.localeCompare(b.vencimento)||ordemOf(a)-ordemOf(b)); }
   let arr = q? todosItens().filter(i=>ym(i.vencimento)===state.month && casaBusca(i,q)) : [...lancDoMes(state.month), ...state.atrasos.filter(i=>ym(i.vencimento)===state.month)];
   const f=state.filtro;
   if(f==="receita"||f==="despesa") arr=arr.filter(i=>i.tipo===f && !isInv(i));
@@ -661,6 +665,14 @@ function visiveisLanc(){
 function listaLanc(){
   const q=norm(state.busca);
   const arr=visiveisLanc();
+  if(state.catVer){
+    const tot=arr.filter(i=>!i.emAtraso).reduce((a,i)=>a+i.valor,0), meses=new Set(arr.map(i=>ym(i.vencimento))).size;
+    const head=`<div class="catverbar"><div><span class="label">Categoria</span><b>${esc(state.catVer.nome)}</b><small>${arr.length} ${arr.length===1?"lançamento":"lançamentos"} em ${meses} ${meses===1?"mês":"meses"} · ${fmt(tot)}</small></div><button type="button" class="btn sm" data-catverfim="1">Voltar ao mês</button></div>`;
+    if(!arr.length) return head+`<div class="list"><div class="empty">Nenhum lançamento nesta categoria.</div></div>`;
+    let html="", cur="";
+    for(const it of arr){ const k=ym(it.vencimento); if(k!==cur){ if(cur) html+="</div>"; cur=k; const [yy,mm]=k.split("-").map(Number); const sub=arr.filter(i=>ym(i.vencimento)===k && !i.emAtraso).reduce((a,i)=>a+i.valor,0); html+=`<div class="label grp catgrp"><span>${esc(monthName(yy,mm))}</span><span>${fmt(sub)}</span></div><div class="list">`; } html+=rowHTML(it); }
+    return head+html+"</div>";
+  }
   if(!q) return `<div class="list">${arr.length? arr.map(rowHTML).join("") : `<div class="empty">Nada neste mês com esse filtro.</div>`}</div>`;
   const rec=somar(arr,"receita"), des=somar(arr,"despesa");
   const head=`<div class="buscainfo">${arr.length} ${arr.length===1?"resultado":"resultados"} em ${esc(nomeMes(state.month).split(" de ")[0])}${arr.length?` · <span class="pos">${fmt(rec)}</span> · <span class="neg">− ${fmt(des)}</span>`:""}</div>`;
@@ -2290,7 +2302,7 @@ async function juntarCatsProprias(){
 const usoGrupo = (tipo,nome) => state.catGrupo? (Number(state.catGrupo.uso[tipo+"|"+nome])||0) : 0;
 const catTravada = (tipo,nome) => !!state.catGrupo && Math.max(usoGrupo(tipo,nome), state.items.filter(i=>i.tipo===tipo&&i.categoria===nome).length)>0;
 /* ---------- eventos ---------- */
-document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{ state.tab=t.dataset.tab; try{localStorage.setItem("prumo.tab",state.tab)}catch(e){} render(); window.scrollTo(0,0); });
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{ state.tab=t.dataset.tab; state.catVer=null; try{localStorage.setItem("prumo.tab",state.tab)}catch(e){} render(); window.scrollTo(0,0); });
 $("prevM").onclick=()=>{ state.month=addMonths(state.month,-1); render(); };
 $("nextM").onclick=()=>{ state.month=addMonths(state.month,1); render(); };
 $("fab").onclick=()=>openSheet(null);
@@ -2432,7 +2444,8 @@ $("main").addEventListener("click",async e=>{
   const ct=e.target.closest("[data-cattipo]"); if(ct){ state.catTipo=ct.dataset.cattipo; state.editCat=null; render(); return; }
   const ce=e.target.closest("[data-catedit]"); if(ce){ state.editCat=ce.dataset.catedit; render(); setTimeout(()=>{ const el=$("fCatNome"); if(el) el.focus(); },30); return; }
   if(e.target.closest("[data-catcancel]")){ state.editCat=null; render(); return; }
-  const cv=e.target.closest("[data-catver]"); if(cv){ state.tab="lanc"; state.filtro=state.catTipo; state.busca=cv.dataset.catver; render(); window.scrollTo(0,0); return; }
+  const cv=e.target.closest("[data-catver]"); if(cv){ state.tab="lanc"; state.filtro="todos"; state.busca=""; state.catVer={tipo:state.catTipo, nome:cv.dataset.catver}; render(); setTimeout(()=>{ const el=$("lancList"); if(el) window.scrollTo(0, el.getBoundingClientRect().top+window.scrollY-90); },30); return; }
+  if(e.target.closest("[data-catverfim]")){ state.catVer=null; const box=$("lancList"); if(box) box.innerHTML=listaLanc(); return; }
   const cm=e.target.closest("[data-catmove]"); if(cm){
     const tipo=state.catTipo, lista=[...catsDe(tipo)], i=Number(cm.dataset.catmove), k=i+Number(cm.dataset.dir);
     if(k<0||k>=lista.length) return;
@@ -2466,7 +2479,7 @@ $("main").addEventListener("click",async e=>{
     const it=state.items.find(i=>i.id===row.dataset.id); if(it) openSheet(it); else { const a=state.atrasos.find(i=>i.id===row.dataset.id); if(a) openAtraso(a); } return; }
   if(e.target.closest("#btnSel")){ state.sel = state.sel? null : new Set(); render(); return; }
   const go=e.target.closest("[data-go]"); if(go){ state.tab=go.dataset.go; state.filtro="todos"; render(); return; }
-  const ch=e.target.closest("[data-f]"); if(ch){ state.filtro=ch.dataset.f; document.querySelectorAll("[data-f]").forEach(c=>c.setAttribute("aria-pressed",c===ch)); const box=$("lancList"); if(box) box.innerHTML=listaLanc(); return; }
+  const ch=e.target.closest("[data-f]"); if(ch){ state.catVer=null; state.filtro=ch.dataset.f; document.querySelectorAll("[data-f]").forEach(c=>c.setAttribute("aria-pressed",c===ch)); const box=$("lancList"); if(box) box.innerHTML=listaLanc(); return; }
   if(e.target.closest("#editSaldo")){ openSaldo(); return; }
   if(e.target.closest("#btnImport")){ openImport(); return; }
   if(e.target.closest("#btnPdf")){ openExport(); return; }
@@ -2492,7 +2505,7 @@ $("main").addEventListener("change",e=>{
 });
 $("main").addEventListener("input",e=>{
   if(e.target.id!=="fBusca") return;
-  state.busca=e.target.value;
+  state.busca=e.target.value; state.catVer=null;
   const box=$("lancList"); if(box) box.innerHTML=listaLanc();
 });
 $("main").addEventListener("keydown",e=>{
