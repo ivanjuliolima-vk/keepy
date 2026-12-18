@@ -412,6 +412,7 @@ const monthName = (y,m) => new Date(y,m-1,1).toLocaleDateString("pt-BR",{month:"
 const shortMonth = key => { const [y,m]=key.split("-").map(Number); return new Date(y,m-1,1).toLocaleDateString("pt-BR",{month:"short"}).replace(".",""); };
 const addMonths = (key,n) => { let [y,m]=key.split("-").map(Number); m+=n; while(m>12){m-=12;y++} while(m<1){m+=12;y--} return y+"-"+pad(m); };
 
+let senhaDoLogin = ""; // senha digitada no login, só na memória, para trocar a provisória
 let state = { tab:"inicio", prevTab:"inicio", cfgTab:"usuario", month: ym(todayStr()), filtro:"todos", busca:"", items:[], catCfg:null, catTipo:"despesa", editCat:null, meiosCfg:null, editMeio:null, cfg:{saldoInicial:0}, atrasos:[], me:null, saiu:false, loaded:false, db:null, canWrite:true, readOnly:false };
 try{ const t=localStorage.getItem("prumo.tab"); if(t && t!=="config") state.tab=t; }catch(e){}
 try{ state.ultimoEmail = localStorage.getItem("keepy.email")||""; }catch(e){}
@@ -787,6 +788,7 @@ function cfgUsuario(){
   <form class="card sec" id="frmSenha" novalidate>
     <h2>Trocar senha</h2>
     <div class="grid2">
+      <div class="field" style="grid-column:1/-1"><label for="sAtual">Senha atual</label><input id="sAtual" type="password" autocomplete="current-password"></div>
       <div class="field"><label for="sNova">Nova senha</label><input id="sNova" type="password" autocomplete="new-password"></div>
       <div class="field"><label for="sConf">Repita a nova senha</label><input id="sConf" type="password" autocomplete="new-password"></div>
     </div>
@@ -1084,6 +1086,7 @@ function lockHTML(){
   if(state.auth==="ok" && state.trocarSenha) return `<form class="card lock" id="frmNovaSenha" novalidate style="text-align:left">
     <span class="big">${state.recuperando? "Crie uma nova senha" : "Crie a sua senha"}</span>
     <p style="margin:0">${state.recuperando? "Escolha a nova senha da sua conta." : "Este é o seu primeiro acesso. Troque a senha provisória por uma só sua."}</p>
+    ${state.recuperando || senhaDoLogin? "" : `<div class="field" style="width:100%"><label for="nsAtual">Senha provisória (a que você usou para entrar)</label><input id="nsAtual" type="password" autocomplete="current-password"></div>`}
     <div class="field" style="width:100%"><label for="nsNova">Nova senha</label><input id="nsNova" type="password" autocomplete="new-password"></div>
     <div class="field" style="width:100%"><label for="nsConf">Repita a nova senha</label><input id="nsConf" type="password" autocomplete="new-password"></div>
     <div class="err" id="nsErr" hidden></div>
@@ -2328,16 +2331,21 @@ $("main").addEventListener("submit",async e=>{
     const {data, error} = await sb.auth.signInWithPassword({email, password:senha});
     if(error){ er.textContent = /confirm/i.test(error.message)? "Confirme seu e-mail antes de entrar." : "Usuário ou senha incorretos."; er.hidden=false; b.disabled=false; b.textContent="Entrar"; $("lgPass").value=""; return; }
     try{ localStorage.setItem("keepy.email", email); }catch(_){ }
+    // Só na memória desta página, para a troca da senha provisória no primeiro acesso (o Supabase pede a senha atual).
+    senhaDoLogin = (data.user && data.user.user_metadata && data.user.user_metadata.trocar_senha)? senha : "";
     iniciar(data.user); return;
   }
   if(f.id==="frmNovaSenha" || f.id==="frmSenha"){
     const p = f.id==="frmSenha"? "s" : "ns", er=$(p+"Err"), nova=$(p+"Nova").value, conf=$(p+"Conf").value, b=$(p+"Go");
+    const atual = $(p+"Atual")? $(p+"Atual").value : (p==="ns"? senhaDoLogin : "");
     er.hidden=true; const falha=t=>{ er.textContent=t; er.hidden=false; };
+    if(!state.recuperando && !atual) return falha(p==="s"? "Digite a sua senha atual." : "Digite a senha provisória que você usou para entrar.");
     if(nova.length<6) return falha("A senha precisa ter pelo menos 6 caracteres.");
     if(nova!==conf) return falha("A confirmação não é igual à nova senha.");
     b.disabled=true;
-    const {error} = await sb.auth.updateUser({password:nova, data:{trocar_senha:false}});
-    if(error){ b.disabled=false; return falha(/different|same/i.test(error.message)? "Escolha uma senha diferente da atual." : /weak|short|pwned|leak/i.test(error.message)? "Essa senha é fraca demais. Escolha outra." : "Não foi possível salvar a senha agora."); }
+    const {error} = await sb.auth.updateUser(state.recuperando? {password:nova, data:{trocar_senha:false}} : {password:nova, current_password:atual, data:{trocar_senha:false}});
+    if(error){ b.disabled=false; return falha(/current|mismatch|invalid.*password|incorrect/i.test((error.code||"")+" "+error.message)? (p==="s"? "A senha atual está incorreta." : "A senha provisória está incorreta.") : /different|same/i.test(error.message)? "Escolha uma senha diferente da atual." : /weak|short|pwned|leak/i.test(error.message)? "Essa senha é fraca demais. Escolha outra." : "Não foi possível salvar a senha agora."); }
+    senhaDoLogin=""; if($(p+"Atual")) $(p+"Atual").value=""; $(p+"Nova").value=""; $(p+"Conf").value="";
     state.trocarSenha=false; state.recuperando=false; toast("Senha salva"); render(); limpezaAutomatica(); return;
   }
   if(f.id==="frmVinculo"){ await salvarVinculo(f); return; }
