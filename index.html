@@ -10,7 +10,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" href="/icon-192.png">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/vendor/supabase-js-2.120.1.js"></script>
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}input,select,textarea{font-size:16px!important}[hidden]{display:none!important}</style>
 <title>Keepy</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1820,9 +1820,9 @@ function openSaldo(){
 
 /* ---------- bibliotecas sob demanda ---------- */
 const LIB = {
-  xlsx: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
-  jspdf: "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js",
-  autotable: "https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"
+  xlsx: "/vendor/xlsx-0.20.3.full.min.js",
+  jspdf: "/vendor/jspdf-4.2.1.umd.js",
+  autotable: "/vendor/jspdf-autotable-5.0.9.min.js"
 };
 const libsCarregadas = {};
 function carregarLib(src){
