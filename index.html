@@ -108,9 +108,9 @@ h2{font-family:var(--display);font-weight:700;font-size:17px;margin:0;text-wrap:
 .confbox small{color:var(--muted);font-size:12.5px;display:block}
 .confbox .bank{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px}
 .confbox .bank input{width:130px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:16px;text-align:right;background:var(--surface);color:var(--ink)}
-.ckc{width:34px;height:34px;border-radius:50%;border:2px solid #B9C1BC;background:var(--surface);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700;cursor:pointer;padding:0}
+.ckc{width:34px;height:34px;border-radius:50%;border:2px solid #B9C1BC;border-color:color-mix(in srgb,var(--muted) 60%,transparent);background:var(--surface);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700;cursor:pointer;padding:0}
 .ckc.on{background:var(--accent);border-color:var(--accent)}
-.row.conf{background:#F3FAF6}
+.row.conf{background:#F3FAF6;background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
 .catverbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--accent-soft);border-radius:14px;padding:12px 14px;margin:4px 0 6px}
 .catverbar .label{display:block}.catverbar b{display:block;font-size:17px}.catverbar small{color:var(--muted);font-size:13px}.catverbar .btn{flex:none}
 .catgrp{display:flex;justify-content:space-between}
@@ -545,7 +545,7 @@ function quadroParcelas(k){
   return `<section class="card sec parcs${aberta?" aberta":""}">
     <button type="button" class="parchead" data-parctoggle="1" aria-expanded="${aberta}"><span class="ph"><h2>Compras parceladas</h2><span class="label">${its.length} ${its.length===1?"parcela":"parcelas"} no mês</span></span><span class="chev" aria-hidden="true">›</span></button>
     <div class="parctot"><b class="neg">${fmt(total)}</b><small>Saldo parcelado total: <b>${fmt(saldoParc)}</b></small></div>
-    ${aberta? "" : `<button type="button" class="parcver" data-parctoggle="1">Ver as ${its.length} compras</button>`}
+    ${aberta? "" : `<button type="button" class="parcver" data-parctoggle="1">${its.length===1? "Ver a compra" : `Ver as ${its.length} compras`}</button>`}
     <div class="parclist"${aberta? "" : " hidden"}>${its.map(x=>`<button type="button" class="parcrow" data-parc="${esc(x.i.id)}"><span class="pn"><b>${esc(x.nome)}</b><small>${x.n}/${x.t} · ${fim(x)}${x.i.meio&&meioNome(x.i.meio)? " · "+esc(meioNome(x.i.meio)) : ""}</small></span><span class="pv">${fmt(x.i.valor)}</span></button>`).join("")}</div>
   </section>`;
 }
@@ -578,7 +578,9 @@ function viewInicio(){
   const reservaTot = baseReserva() + state.items.filter(i=>isInv(i) && ym(i.vencimento)<=state.month).reduce((a,i)=>a+sinalRes(i),0);
   const previsto = saldo + somar(state.items,"receita",i=>!i.pago && ym(i.vencimento)<=state.month) - somar(state.items,"despesa",i=>!i.pago && ym(dataCaixa(i))<=state.month);
   // Últimos lançamentos = o que foi lançado por último (ordem de cadastro), não a data do lançamento.
-  const quando = i => { const t=Date.parse(i.criadoEm||""); return !isNaN(t)? t : (typeof i.ordem==="number" && i.ordem>1e12? i.ordem : 0); };
+  // Cópias automáticas de séries não são "lançadas por você": valem pela data em que a série foi criada.
+  const origSerie = i => i.serie && i.id!==i.serie && /_\d{6}$/.test(i.id)? (state.items.find(x=>x.id===i.serie) || state.items.filter(x=>x.serie===i.serie).sort((a,b)=>a.vencimento.localeCompare(b.vencimento))[0] || i) : i;
+  const quando = i0 => { const i=origSerie(i0); const t=Date.parse(i.criadoEm||""); return !isNaN(t)? t : (typeof i.ordem==="number" && i.ordem>1e12? i.ordem : 0); };
   const ultimos = doMes(state.month).slice().sort((a,b)=>quando(b)-quando(a)||ordemOf(b)-ordemOf(a)).slice(0,6);
   const temEx = state.items.some(i=>i.exemplo);
   return `${bannerFechar(proximoAFechar())}
@@ -710,7 +712,7 @@ function viewRel(){
   const td=gastos;
   const poup = tr? ((tr-gastos)/tr*100):0;
   const pct = v => tr? " <span style=\"color:var(--muted);font-weight:400\">"+(v/tr*100).toFixed(0)+"%</span>":"";
-  const recRealiz = somar(mes,"receita",i=>i.pago), desRealiz=somar(mes,"despesa",i=>i.pago);
+  const recRealiz = somar(mes,"receita",i=>i.pago && !isInv(i)), desRealiz=somar(mes,"despesa",i=>i.pago && !isInv(i));
   const maxD = Math.max(1,...G.map(x=>x[1]));
   return `
   <div class="toolbar"><button type="button" class="btn sm" id="btnPdf">Exportar PDF</button></div>
@@ -1188,7 +1190,7 @@ function openSheet(it){
         <span class="hint" style="margin-top:-6px">${d.mov==="aplicacao"? "Sai do caixa e vai para as reservas em investimento. Não conta como saída." : d.mov==="rendimento"? "O que o investimento rendeu. Soma nas reservas sem passar pelo caixa. Não conta como entrada do mês." : "Sai das reservas em investimento e volta para o caixa. Não conta como renda."}</span>` : ""}
       <div class="field"><label for="fDesc">Descrição</label><input id="fDesc" required maxlength="120" value="${esc(d.descricao)}" placeholder="${inv?"Ex.: Tesouro Selic, CDB, reserva de emergência":d.tipo==="receita"?"Ex.: Salário de outubro":"Ex.: Conta de luz"}"></div>
       <div class="grid2">
-        ${atr? `<div class="field"><label for="fVal">Valor original (R$)</label><input id="fVal" inputmode="decimal" value="${String(d.valorOriginal).replace(".",",")}" readonly></div>` : `<div class="field"><label for="fVal">${novo&&(d.repetir||1)>1&&!repOn&&!d.mov? "Valor total (R$)" : "Valor (R$)"}</label><input id="fVal" inputmode="decimal" value="${d.valor!==""? String(d.valor).replace(".",","):""}" placeholder="0,00"></div>`}
+        ${atr? `<div class="field"><label for="fVal">Valor original (R$)</label><input id="fVal" inputmode="decimal" value="${String(d.valorOriginal).replace(".",",")}" readonly></div>` : `<div class="field"><label for="fVal">${novo&&(d.repetir||1)>1&&!repOn&&!d.mov? "Valor total (R$)" : "Valor (R$)"}</label><input id="fVal" inputmode="decimal" value="${esc(d.valor===""||d.valor==null? "" : typeof d.valor==="number"? String(d.valor).replace(".",",") : String(d.valor))}" placeholder="0,00"></div>`}
         <div class="field"><label for="fVenc">Data</label><input id="fVenc" type="date" value="${esc(d.vencimento)}"></div>
       </div>
       ${atr? `<div class="grid2">
@@ -1739,7 +1741,7 @@ function copiaPara(base,k,rec){
   const dia=base.dia||+base.vencimento.slice(8,10);
   const v=(base.tipo==="despesa" && catInfo("despesa",base.categoria).dia1)? k+"-01" : dataNoMes(k,dia);
   return {tipo:base.tipo, descricao:base.descricao, valor:base.valor, categoria:base.categoria, contato:base.contato||"", meio:base.meio||"", vencimento:v, pago:false, dataPagamento:null,
-    serie:base.serie, recorrente:!!rec, dia, mov:base.mov||null, criadoEm:new Date().toISOString(), ordem: typeof base.ordem==="number"? base.ordem : Date.now()};
+    serie:base.serie, recorrente:!!rec, dia, mov:base.mov||null, criadoEm:base.criadoEm||new Date().toISOString(), ordem: typeof base.ordem==="number"? base.ordem : Date.now()};
 }
 const daSerie = it => it.serie? state.items.filter(i=>i.serie===it.serie && i.id!==it.id) : [];
 const proximosDaSerie = it => daSerie(it).filter(i=>i.vencimento>it.vencimento);
@@ -1970,7 +1972,7 @@ function openImport(){
     <p class="muted" style="font-size:14px">Use um arquivo do Excel (.xlsx), do Google Planilhas baixado como .xlsx, ou CSV. A primeira linha precisa ter os títulos das colunas.</p>
     <div class="colsimp">
       <span><b>Data</b> obrigatória</span><span><b>Descrição</b></span><span><b>Valor</b> obrigatório</span>
-      <span><b>Tipo</b> Entrada, Saída, Aplicação ou Resgate</span><span><b>Categoria</b></span><span><b>Para quem / De quem</b></span><span><b>Pago</b> Sim ou Não</span><span><b>Meio de pagamento</b></span>
+      <span><b>Tipo</b> Entrada, Saída, Aplicação, Resgate ou Rendimento</span><span><b>Categoria</b></span><span><b>Para quem / De quem</b></span><span><b>Pago</b> Sim ou Não</span><span><b>Meio de pagamento</b></span>
     </div>
     <div class="actions">
       <button type="button" class="btn" id="impModelo">Baixar planilha modelo</button>
@@ -2166,7 +2168,7 @@ async function gerarPDF(ini,fim){
   doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.setTextColor(...tinta); doc.text(`Lançamentos (${itens.length})`,M,y);
   doc.autoTable({startY:y+3, margin:{left:M,right:M,bottom:16}, theme:"plain",
     head:[["Data","Descrição","Categoria","Pagamento","Valor","Situação"]],
-    body: itens.length? itens.map(i=>[dataBR(i.vencimento), i.descricao, i.categoria, meioNome(i.meio)||"", (i.tipo!=="despesa"?"+ ":"- ")+money(i.valor), i.pago?(i.tipo==="receita"?"Recebido":"Pago"):"Em aberto"]) : [[{content:"Nenhum lançamento no período.",colSpan:6,styles:{textColor:cinza}}]],
+    body: itens.length? itens.map(i=>[dataBR(i.vencimento), i.descricao, i.categoria, meioNome(i.meio)||"", (i.tipo!=="despesa"?"+ ":"- ")+money(i.valor), i.pago?(isInv(i)? ({resgate:"Resgatado",rendimento:"Creditado"}[movOf(i)]||"Aplicado") : i.tipo==="receita"?"Recebido":"Pago"):"Em aberto"]) : [[{content:"Nenhum lançamento no período.",colSpan:6,styles:{textColor:cinza}}]],
     styles:{fontSize:8.5, cellPadding:1.6, textColor:tinta, lineColor:linha, lineWidth:{bottom:0.2}, overflow:"linebreak"},
     headStyles:{fontStyle:"bold", textColor:cinza, fontSize:7.5},
     columnStyles:{0:{cellWidth:20},2:{cellWidth:30},3:{cellWidth:32},4:{halign:"right",cellWidth:27},5:{cellWidth:18}},
@@ -2555,7 +2557,18 @@ function criarStore(uid, somenteLeitura){
     const f=fech(); if(!f) return;
     const mA=antes&&antes.vencimento? antes.vencimento.slice(0,7) : null, mD=depois&&depois.vencimento? depois.vencimento.slice(0,7) : null;
     if(apagando){ const bk=geral().backupAte||""; if(mA && mA<=f && !(bk && mA<=bk)) throw {code:"mes_fechado"}; return; }
-    if((mA && mA<=f) || (mD && mD<=f)) throw {code:"mes_fechado"};
+    if((mA && mA<=f) || (mD && mD<=f)){ if(pagamentoLiberado(antes,depois,f)) return; throw {code:"mes_fechado"}; }
+  };
+  // Compra no cartão de mês fechado ainda pode ser paga (ou desfeita/conferida) se o pagamento cai num mês aberto. (Igual ao gatilho do banco.)
+  const CAMPOS_PAGTO=["pago","dataPagamento","fatura","pagoCom","conferido"];
+  const pagamentoLiberado=(antes,depois,f)=>{
+    if(!antes || !depois) return false;
+    const semPg=o=>JSON.stringify(Object.keys(o).filter(k=>!CAMPOS_PAGTO.includes(k)&&o[k]!==undefined).sort().map(k=>[k,o[k]]));
+    if(semPg(antes)!==semPg(depois)) return false;
+    const meios=((cfg.get("meios")||{}).lista)||[];
+    if(!meios.some(m=>m.id===antes.meio && m.tipo==="credito")) return false;
+    const dp=o=> o.pago && o.dataPagamento? String(o.dataPagamento).slice(0,7) : null;
+    return (!dp(antes) || dp(antes)>f) && (!dp(depois) || dp(depois)>f);
   };
   const ro=()=>{ if(somenteLeitura) throw {code:"somente_leitura"}; };
   const grava=async(col,id,data)=>{ ro(); const {error}=await sb.from("docs").upsert({user_id:uid, colecao:col, id, data, updated_at:new Date().toISOString()}); if(error) throw error; };
