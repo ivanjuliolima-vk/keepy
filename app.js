@@ -132,6 +132,7 @@ const dataBR = s => s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4);
 // Apaga lançamentos anteriores ao corte. O que já foi pago entra no saldo em caixa e nas reservas,
 // para esses números continuarem iguais depois da limpeza.
 async function limparHistorico(ret){
+  await atualizarFichas(); // sem a ficha salva, nada é apagado (o erro sobe e a limpeza para aqui)
   const velhos=antigos(ret);
   let dCaixa=0, dRes=0;
   for(const i of velhos){ if(!i.pago) continue; dCaixa += sinalCaixa(i); dRes += sinalRes(i); }
@@ -140,9 +141,9 @@ async function limparHistorico(ret){
   for(const i of velhos) await colL().doc(i.id).delete();
   return velhos.length;
 }
-let limpezaFeita=false, itensOk=false, cfgOk=false;
+let limpezaFeita=false, itensOk=false, cfgOk=false, fichasOk=false;
 async function limpezaAutomatica(){
-  if(limpezaFeita || !itensOk || !cfgOk || state.readOnly || travado()) return;
+  if(limpezaFeita || !itensOk || !cfgOk || !fichasOk || state.readOnly || travado()) return;
   limpezaFeita=true;
   await enviarPendentes();
   const ret=retAtual();
@@ -362,7 +363,7 @@ function viewRel(){
   </section>
   <section class="card sec anelsec${state.anelAberto?" aberta":""}">
     ${anelGastos(G,gastos,maxD)}
-  </section>${meiosRel(mes)}`;
+  </section>${meiosRel(mes)}${quadroComparar()}`;
 }
 
 // Para onde foi o dinheiro: anel com as categorias; ao tocar, abre a lista detalhada.
@@ -1845,7 +1846,7 @@ async function fecharMes(k, btn){
   if(!btn.dataset.armed){ btn.dataset.armed="1"; btn.classList.add("danger","armed"); btn.textContent=`Confirmar: fechar ${nomeMes(k).split(" de ")[0]}`; return; }
   btn.disabled=true; btn.textContent="Fechando…";
   try{
-    await salvarCfg({fechadoAte:k});
+    await salvarCfg({fechadoAte:k}); fichasAutomaticas();
     toast(`${cap1(nomeMes(k))} fechado`);
     render(); enviarPendentes();
   }catch(e){ toast("Não foi possível fechar o mês agora. Verifique a conexão."); btn.disabled=false; }
@@ -1857,7 +1858,7 @@ async function reabrirMes(btn){
   try{
     const ant=addMonths(k,-1), extra={fechadoAte: state.items.some(i=>ym(i.vencimento)<=ant)? ant : ""};
     if(state.cfg.backupAte && state.cfg.backupAte>=k) extra.backupAte = ant;
-    await salvarCfg(extra); toast(`${cap1(nomeMes(k))} reaberto. Ao fechar de novo, o relatório é reenviado.`); render();
+    await salvarCfg(extra); fichasAutomaticas(); toast(`${cap1(nomeMes(k))} reaberto. Ao fechar de novo, o relatório é reenviado.`); render();
   }catch(e){ toast("Não foi possível reabrir agora."); btn.disabled=false; }
 }
 function bannerFechar(k, ondeLanc){
@@ -1877,6 +1878,68 @@ function resumoMes(k){
   const rec=somar(mes,"receita",i=>!isInv(i)), des=somar(mes,"despesa",i=>!isInv(i)&&!isCredito(i))+faturasDoMes(k).reduce((a,x)=>a+x.valor,0), invL=mes.filter(i=>isInv(i)&&movOf(i)!=="rendimento").reduce((a,i)=>a+sinalRes(i),0);
   // Aplicação não é gasto: a sobra é entradas − gastos; o que foi investido vai à parte.
   return {entradas:fmt(rec), gastos:fmt(des), saldo:fmt(rec-des), investido: invL>0? fmt(invL) : "", resgatado: invL<0? fmt(-invL) : ""};
+}
+// Ficha do mês: totais de cada mês fechado, guardados em cfg/fichas. Continuam existindo depois que os lançamentos saem do histórico.
+const docF = () => state.db.doc(state.base+"/fichas");
+const fichas = () => (state.fichas&&state.fichas.meses)||{};
+function montarFicha(k){
+  const r2=v=>Math.round(v*100)/100, obj=l=>Object.fromEntries(l.map(([c,v])=>[c,r2(v)]));
+  const r=resumoDe(doMes(k)), fim=addMonths(k,1)+"-00";
+  return {entradas:r2(r.tr), saidas:r2(r.gastos), aplicado:r2(r.aplic), resgatado:r2(r.resg), rendimento:r2(r.rend),
+    caixa:r2(saldoRealizadoAte(fim)), reservas:r2(baseReserva()+state.items.filter(i=>isInv(i)&&i.pago&&(i.dataPagamento||i.vencimento)<=fim).reduce((a,i)=>a+sinalRes(i),0)),
+    catSaidas:obj(r.G), catEntradas:obj(r.R)};
+}
+// Cria a ficha que falta de cada mês fechado e descarta a de mês reaberto. Nunca refaz uma ficha pronta nem mexe em mês que já saiu do histórico.
+// Uma gravação por vez: a cópia em memória muda antes de o servidor confirmar, então quem vem depois espera a resposta.
+let filaFichas=Promise.resolve();
+const naFila = fn => { const p=filaFichas.then(fn); filaFichas=p.catch(()=>{}); return p; };
+const atualizarFichas = () => naFila(gravarFichas);
+async function gravarFichas(){
+  if(state.readOnly || travado()) return;
+  if(!itensOk || !cfgOk || !fichasOk) throw {code:"fichas_nao_carregadas"};
+  const meses={...fichas()}; let mudou=false;
+  for(const k of new Set(state.items.map(i=>ym(i.vencimento)))){
+    if(mesFechado(k) && !meses[k]){ meses[k]=montarFicha(k); mudou=true; }
+    else if(!mesFechado(k) && meses[k]){ delete meses[k]; mudou=true; }
+  }
+  if(mudou) await docF().set({meses});
+}
+const fichasAutomaticas = () => { if(itensOk && cfgOk && fichasOk) atualizarFichas().catch(()=>{}); };
+// Ao renomear uma categoria, as fichas acompanham o nome novo.
+const renomearNasFichas = (tipo,antigo,nome) => naFila(async()=>{
+  const campo= tipo==="receita"? "catEntradas" : "catSaidas", meses=JSON.parse(JSON.stringify(fichas())); let mudou=false;
+  for(const f of Object.values(meses)){ const c=f[campo]||{}; if(!(antigo in c)) continue; c[nome]=Math.round(((c[nome]||0)+c[antigo])*100)/100; delete c[antigo]; mudou=true; }
+  if(mudou) await docF().set({meses});
+});
+// Comparar meses: até 6 meses fechados, terminando no mês da tela (ou no último fechado antes dele).
+const MIN_MEDIA=4;
+function compararComMedia(v,m){
+  const dif=v-m, p=m? Math.round(dif/m*100) : 0;
+  if(m && Math.abs(p)<=5) return ["na sua média","var(--muted)"];
+  if(Math.abs(dif)<50) return ["perto da sua média","var(--muted)"];
+  if(!m) return ["sem gasto nos meses anteriores","var(--neg)"];
+  if(p>=200) return [`${(v/m).toLocaleString("pt-BR",{maximumFractionDigits:1})} vezes a sua média`,"var(--neg)"];
+  return p>0? [`${p}% acima da média`,"var(--neg)"] : [`${-p}% abaixo da média`,"var(--pos)"];
+}
+function quadroComparar(){
+  const todas=fichas(), ks=Object.keys(todas).sort().filter(k=>k<=state.month).slice(-6), n=ks.length;
+  if(n<2) return "";
+  const fs=ks.map(k=>todas[k]), at=fs[n-1], ant=fs.slice(0,-1), kAt=ks[n-1], kAnt=ks[n-2];
+  const mes1=k=>nomeMes(k).split(" de ")[0], comMedia=n>=MIN_MEDIA, media=fn=>ant.reduce((a,f)=>a+fn(f),0)/ant.length;
+  const [tt,tc]=comMedia? compararComMedia(at.saidas,media(f=>f.saidas)) : [`em ${mes1(kAnt)}: ${fmt(fs[n-2].saidas)}`,"var(--muted)"];
+  const aberta=!!state.compAberta;
+  const topo=`<button type="button" class="parchead" data-comptoggle="1" aria-expanded="${aberta}"><span class="ph"><h2>Comparar meses</h2><span class="label">${n} meses fechados</span></span><span class="chev" aria-hidden="true">›</span></button>
+    <div class="parctot"><b class="neg">${fmt(at.saidas)}</b><small>de saídas em ${mes1(kAt)}<br><span style="color:${tc}">${tt}</span></small></div>`;
+  if(!aberta) return `<section class="card sec compsec">${topo}<button type="button" class="parcver" data-comptoggle="1">Ver a comparação por categoria</button></section>`;
+  const mx=Math.max(1,...fs.flatMap(f=>[f.entradas,f.saidas])), alt=v=>Math.max(v>0?2:0,v/mx*120);
+  const graf=`<div class="compleg"><span><i style="background:var(--accent)"></i>Entradas</span><span><i class="cs"></i>Saídas</span></div>
+    <div class="compg${n<5?" pouco":""}">${ks.map((k,i)=>`<div class="compm${k===kAt?" on":""}" role="img" aria-label="${esc(nomeMes(k))}: entradas ${fmt(fs[i].entradas)}, saídas ${fmt(fs[i].saidas)}"><div><i style="height:${alt(fs[i].entradas)}px;background:var(--accent)"></i><i class="cs" style="height:${alt(fs[i].saidas)}px"></i></div><span>${shortMonth(k)}</span></div>`).join("")}</div>`;
+  const val=(f,c)=>(f.catSaidas||{})[c]||0;
+  const cats=[...new Set(fs.flatMap(f=>Object.keys(f.catSaidas||{})))].map(c=>({c, v:val(at,c), m:media(f=>val(f,c))})).filter(x=>x.v>0||x.m>=50).sort((a,b)=>b.v-a.v||b.m-a.m);
+  const linhas=cats.map(({c,v,m})=>{
+    const [t,cor]=comMedia? compararComMedia(v,m) : [`em ${mes1(kAnt)}: ${fmt(val(fs[n-2],c))}`,"var(--muted)"], ab=state.compCat===c, mc=Math.max(1,...fs.map(f=>val(f,c)));
+    return `<button type="button" class="parcrow${ab?" ab":""}" data-compcat="${esc(c)}" aria-expanded="${ab}"><span class="pn"><b>${esc(c)}</b><small style="color:${cor}">${t}</small></span><span class="pv">${fmt(v)}<span class="cv" aria-hidden="true">›</span></span></button>${ab? `<div class="compd">${ks.map((k,i)=>`<div class="${k===kAt?"on":""}"><span>${shortMonth(k)}</span><span><i class="cs" style="width:${val(fs[i],c)/mc*100}%"></i></span><b>${fmt(val(fs[i],c))}</b></div>`).join("")}${comMedia? `<small>Média dos ${ant.length} meses anteriores: ${fmt(m)}</small>` : ""}</div>` : ""}`; }).join("");
+  return `<section class="card sec compsec aberta">${topo}${graf}${comMedia? "" : `<div class="compav">A média aparece a partir de ${MIN_MEDIA} meses fechados. Até lá, o Keepy mostra só o mês anterior.</div>`}<div>${linhas}</div></section>`;
 }
 let enviando=false;
 async function enviarPendentes(){
@@ -2063,6 +2126,7 @@ $("main").addEventListener("submit",async e=>{
       let n=0;
       if(nome!==antigo){ for(const it of state.items.filter(i=>i.tipo===tipo&&i.categoria===antigo)){ await colL().doc(it.id).update({categoria:nome}); n++; } }
       await salvarCats(tipo,lista);
+      if(nome!==antigo) await renomearNasFichas(tipo,antigo,nome);
       state.editCat=null; toast(n? `Categoria renomeada em ${nLanc(n)}` : "Categoria salva"); render();
     }catch(err){ er.textContent= err&&err.code==="em_uso"? "Esta categoria já tem lançamentos (de alguém do grupo) e não pode ser renomeada, excluída nem mudar de tipo." : "Não foi possível salvar agora. Verifique a conexão e tente de novo."; er.hidden=false; const b=$("ceSave"); if(b) b.disabled=false; }
   }
@@ -2120,6 +2184,8 @@ $("main").addEventListener("click",async e=>{
   if(e.target.closest("[data-parctoggle]")){ state.parcAberta=!state.parcAberta; render(); return; }
   if(e.target.closest("[data-orctoggle]")){ state.orcAberta=!state.orcAberta; render(); return; }
   if(e.target.closest("[data-juntotoggle]")){ state.juntoAberto=!state.juntoAberto; render(); return; }
+  if(e.target.closest("[data-comptoggle]")){ state.compAberta=!state.compAberta; state.compCat=null; render(); return; }
+  const cpc=e.target.closest("[data-compcat]"); if(cpc){ state.compCat= state.compCat===cpc.dataset.compcat? null : cpc.dataset.compcat; render(); return; }
   if(e.target.closest("[data-aneltoggle]")){ state.anelAberto=!state.anelAberto; render(); return; }
   const pc=e.target.closest("[data-parc]"); if(pc){ const it=state.items.find(i=>i.id===pc.dataset.parc); if(it) openSheet(it); return; }
   const cfb=e.target.closest("[data-conf]"); if(cfb){ const it=state.items.find(i=>i.id===cfb.dataset.conf); if(it) marcarConferido([it.id], !it.conferido); return; }
@@ -2243,7 +2309,7 @@ function criarStore(uid, somenteLeitura){
       for(const r of data){ (r.colecao==="lanc"? lanc : cfg).set(r.id, r.data); }
       if(data.length<1000) break;
     }
-    emitL(); ["geral","categorias","meios","resumo"].forEach(emitC);
+    emitL(); ["fichas","geral","categorias","meios","resumo"].forEach(emitC);
     // Mudanças feitas em outro aparelho chegam em tempo real.
     sb.channel("docs-"+uid).on("postgres_changes",{event:"*",schema:"public",table:"docs",filter:"user_id=eq."+uid},p=>{
       const r=p.new&&p.new.id? p.new : p.old; if(!r||!r.colecao) return;
@@ -2260,7 +2326,7 @@ function criarStore(uid, somenteLeitura){
       const {error}=await sb.from("docs").upsert(lote); if(error) throw error;
       lote.forEach(x=>(x.colecao==="lanc"? lanc : cfg).set(x.id,x.data));
     }
-    emitL(); ["geral","categorias","meios","resumo"].forEach(emitC);
+    emitL(); ["fichas","geral","categorias","meios","resumo"].forEach(emitC);
   };
   return api;
 }
@@ -2323,11 +2389,12 @@ async function iniciar(user){
   const db=criarStore(alvo||user.id, !!alvo); state.db=db; render();
   carregarPatrimonio(); conferirSessao(); carregarCatsGrupo();
   state.db.doc(state.base+"/resumo").onSnapshot(s=>{ state.resumoSalvo = s.exists? s.data() : null; });
+  docF().onSnapshot(s=>{ state.fichas = s.exists? s.data() : null; fichasOk=true; if(state.loaded) render(); });
   colL().onSnapshot(snap=>{
     setItens(snap.docs.map(d=>({id:d.id,...d.data()})).filter(i=>i.vencimento&&typeof i.valor==="number"));
-    state.loaded=true; itensOk=true; render(); limpezaAutomatica(); recorrenciaAutomatica(); juntarCatsProprias();
+    state.loaded=true; itensOk=true; render(); fichasAutomaticas(); limpezaAutomatica(); recorrenciaAutomatica(); juntarCatsProprias();
   });
-  docG().onSnapshot(s=>{ state.cfg = s.exists? s.data() : {saldoInicial:0}; cfgOk=true; if(!state.vendo) KeepyTema.padrao(state.cfg.tema); if(state.loaded) render(); limpezaAutomatica(); recorrenciaAutomatica(); });
+  docG().onSnapshot(s=>{ state.cfg = s.exists? s.data() : {saldoInicial:0}; cfgOk=true; if(!state.vendo) KeepyTema.padrao(state.cfg.tema); if(state.loaded) render(); fichasAutomaticas(); limpezaAutomatica(); recorrenciaAutomatica(); });
   docC().onSnapshot(s=>{ state.catProprio = s.exists? s.data() : null; if(!state.catGrupo) state.catCfg=state.catProprio; if(state.loaded) render(); });
   docM().onSnapshot(s=>{ state.meiosCfg = s.exists? s.data() : null; if(state.loaded) render(); });
   if(alvo) state.admin=false; else { try{ const {data}=await sb.from("admins").select("user_id").eq("user_id",user.id).maybeSingle(); state.admin=!!data; }catch(_){ state.admin=false; } }
