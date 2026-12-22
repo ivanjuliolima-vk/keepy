@@ -1911,7 +1911,7 @@ const renomearNasFichas = (tipo,antigo,nome) => naFila(async()=>{
   for(const f of Object.values(meses)){ const c=f[campo]||{}; if(!(antigo in c)) continue; c[nome]=Math.round(((c[nome]||0)+c[antigo])*100)/100; delete c[antigo]; mudou=true; }
   if(mudou) await docF().set({meses});
 });
-// Comparar meses: até 6 meses fechados, terminando no mês da tela (ou no último fechado antes dele).
+// Comparar meses: até 6 meses, terminando no mês da tela (no máximo o atual). Mês sem ficha, como o atual, é calculado na hora.
 const MIN_MEDIA=4;
 function compararComMedia(v,m){
   const dif=v-m, p=m? Math.round(dif/m*100) : 0;
@@ -1922,14 +1922,18 @@ function compararComMedia(v,m){
   return p>0? [`${p}% acima da média`,"var(--neg)"] : [`${-p}% abaixo da média`,"var(--pos)"];
 }
 function quadroComparar(){
-  const todas=fichas(), ks=Object.keys(todas).sort().filter(k=>k<=state.month).slice(-6), n=ks.length;
+  const hoje=ym(todayStr()), ate=state.month<hoje? state.month : hoje, prontas=fichas();
+  const ks=[...new Set([...Object.keys(prontas), ...state.items.map(i=>ym(i.vencimento))])].sort().filter(k=>k<=ate).slice(-6), n=ks.length;
   if(n<2) return "";
-  const fs=ks.map(k=>todas[k]), at=fs[n-1], ant=fs.slice(0,-1), kAt=ks[n-1], kAnt=ks[n-2];
+  const fs=ks.map(k=>prontas[k]||montarFicha(k)), at=fs[n-1], ant=fs.slice(0,-1), kAt=ks[n-1], kAnt=ks[n-2];
+  const andando=kAt===hoje;
+  // No mês em andamento, estar abaixo da média ainda não é economia: sai em cinza e com "até agora".
+  const comp=(v,m)=>{ const r=compararComMedia(v,m); return andando && v<m && r[1]==="var(--pos)"? [r[0]+" até agora","var(--muted)"] : r; };
   const mes1=k=>nomeMes(k).split(" de ")[0], comMedia=n>=MIN_MEDIA, media=fn=>ant.reduce((a,f)=>a+fn(f),0)/ant.length;
-  const [tt,tc]=comMedia? compararComMedia(at.saidas,media(f=>f.saidas)) : [`em ${mes1(kAnt)}: ${fmt(fs[n-2].saidas)}`,"var(--muted)"];
+  const [tt,tc]=comMedia? comp(at.saidas,media(f=>f.saidas)) : [`em ${mes1(kAnt)}: ${fmt(fs[n-2].saidas)}`,"var(--muted)"];
   const aberta=!!state.compAberta;
-  const topo=`<button type="button" class="parchead" data-comptoggle="1" aria-expanded="${aberta}"><span class="ph"><h2>Comparar meses</h2><span class="label">${n} meses fechados</span></span><span class="chev" aria-hidden="true">›</span></button>
-    <div class="parctot"><b class="neg">${fmt(at.saidas)}</b><small>de saídas em ${mes1(kAt)}<br><span style="color:${tc}">${tt}</span></small></div>`;
+  const topo=`<button type="button" class="parchead" data-comptoggle="1" aria-expanded="${aberta}"><span class="ph"><h2>Comparar meses</h2><span class="label">${n} meses</span></span><span class="chev" aria-hidden="true">›</span></button>
+    <div class="parctot"><b class="neg">${fmt(at.saidas)}</b><small>de saídas em ${mes1(kAt)}${andando? ", até agora" : ""}<br><span style="color:${tc}">${tt}</span></small></div>`;
   if(!aberta) return `<section class="card sec compsec">${topo}<button type="button" class="parcver" data-comptoggle="1">Ver a comparação por categoria</button></section>`;
   const mx=Math.max(1,...fs.flatMap(f=>[f.entradas,f.saidas])), alt=v=>Math.max(v>0?2:0,v/mx*120);
   const graf=`<div class="compleg"><span><i style="background:var(--accent)"></i>Entradas</span><span><i class="cs"></i>Saídas</span></div>
@@ -1937,9 +1941,9 @@ function quadroComparar(){
   const val=(f,c)=>(f.catSaidas||{})[c]||0;
   const cats=[...new Set(fs.flatMap(f=>Object.keys(f.catSaidas||{})))].map(c=>({c, v:val(at,c), m:media(f=>val(f,c))})).filter(x=>x.v>0||x.m>=50).sort((a,b)=>b.v-a.v||b.m-a.m);
   const linhas=cats.map(({c,v,m})=>{
-    const [t,cor]=comMedia? compararComMedia(v,m) : [`em ${mes1(kAnt)}: ${fmt(val(fs[n-2],c))}`,"var(--muted)"], ab=state.compCat===c, mc=Math.max(1,...fs.map(f=>val(f,c)));
+    const [t,cor]=comMedia? comp(v,m) : [`em ${mes1(kAnt)}: ${fmt(val(fs[n-2],c))}`,"var(--muted)"], ab=state.compCat===c, mc=Math.max(1,...fs.map(f=>val(f,c)));
     return `<button type="button" class="parcrow${ab?" ab":""}" data-compcat="${esc(c)}" aria-expanded="${ab}"><span class="pn"><b>${esc(c)}</b><small style="color:${cor}">${t}</small></span><span class="pv">${fmt(v)}<span class="cv" aria-hidden="true">›</span></span></button>${ab? `<div class="compd">${ks.map((k,i)=>`<div class="${k===kAt?"on":""}"><span>${shortMonth(k)}</span><span><i class="cs" style="width:${val(fs[i],c)/mc*100}%"></i></span><b>${fmt(val(fs[i],c))}</b></div>`).join("")}${comMedia? `<small>Média dos ${ant.length} meses anteriores: ${fmt(m)}</small>` : ""}</div>` : ""}`; }).join("");
-  return `<section class="card sec compsec aberta">${topo}${graf}${comMedia? "" : `<div class="compav">A média aparece a partir de ${MIN_MEDIA} meses fechados. Até lá, o Keepy mostra só o mês anterior.</div>`}<div>${linhas}</div></section>`;
+  return `<section class="card sec compsec aberta">${topo}${graf}${comMedia? "" : `<div class="compav">A média aparece a partir de ${MIN_MEDIA} meses. Até lá, o Keepy mostra só o mês anterior.</div>`}<div>${linhas}</div></section>`;
 }
 let enviando=false;
 async function enviarPendentes(){
