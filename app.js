@@ -1183,16 +1183,26 @@ function viewCartoes(){
   </section>`; }).join("")}`;
 }
 // Conferência da fatura: marca compra por compra e compara com o total que o banco mostra.
+// Valor do Keepy que se compara com a fatura do banco: o que está em aberto (compras já pagas antes não vêm no total do banco).
+// Depois de paga, vale o que foi quitado no último "Pagar fatura", para a comparação não mudar com o pagamento.
+function valorParaBanco(f){
+  if(f.status!=="paga") return Math.round(f.aberto*100)/100;
+  const chave=chaveFatura(f.card.id,f.k), q=f.its.filter(i=>i.fatura===chave);
+  if(!q.length) return Math.round(f.total*100)/100;
+  const ult=q.map(i=>i.dataPagamento||"").sort().pop();
+  return Math.round(q.filter(i=>(i.dataPagamento||"")===ult).reduce((a,i)=>a+i.valor,0)*100)/100;
+}
 function quadroConferencia(c,f,k){
   const its=f.its, tot=f.total, ok=its.filter(i=>i.conferido), conf=ok.reduce((a,i)=>a+i.valor,0), falta=tot-conf;
   const chave=chaveFatura(c.id,k), banco=((state.cfg.faturaBanco||{})[chave]);
-  const temBanco=typeof banco==="number", dif=temBanco? Math.round((banco-tot)*100)/100 : 0;
+  const temBanco=typeof banco==="number", dif=temBanco? Math.round((banco-valorParaBanco(f))*100)/100 : 0;
   const pct=tot? Math.min(100,conf/tot*100) : 0, todas=ok.length===its.length;
   return `<div class="confbox">
     <div class="ct"><span>Conferido</span><b>${fmt(conf)} <span class="de">de ${fmt(tot)}</span></b></div>
     <div class="trk"><i style="width:${pct.toFixed(1)}%"></i></div>
     <small>${todas? `Todas as ${its.length} compras conferidas ✓` : `${ok.length} de ${its.length} ${its.length===1?"compra conferida":"compras conferidas"} · faltam ${fmt(falta)}`}</small>
     <div class="bank"><label for="fb_${esc(c.id)}">Total na fatura do banco</label><input id="fb_${esc(c.id)}" data-fbanco="${esc(chave)}" inputmode="decimal" placeholder="0,00" value="${temBanco? br2(banco) : ""}"></div>
+    <div class="ct" style="margin-top:8px"><span>${f.status==="paga"? "Pago nesta fatura" : "Em aberto no Keepy"}</span><b>${fmt(valorParaBanco(f))}</b></div>
     ${temBanco? (Math.abs(dif)<0.005? `<div class="ct" style="margin-top:8px"><span>Diferença</span><b class="pos">Bateu certinho ✓</b></div>` : `<div class="ct" style="margin-top:8px"><span>Diferença</span><b class="neg">${fmt(Math.abs(dif))} a ${dif>0?"mais":"menos"} no banco</b></div><small style="margin-top:2px">${dif>0? "Tem algo na fatura que não foi lançado no Keepy, ou um valor diferente." : "Tem algo lançado no Keepy que não está nesta fatura, ou um valor diferente."}</small>`) : ""}
   </div>
   <div class="confacts"><span>Toque no círculo para marcar como conferido</span><button class="linkbtn" type="button" data-confall="${esc(c.id)}">${todas?"Desmarcar todas":"Marcar todas"}</button></div>`;
@@ -1200,7 +1210,7 @@ function quadroConferencia(c,f,k){
 // Resumo da conferência com a fatura fechada (lista escondida).
 function resumoConferencia(c,f,k){
   const its=f.its, ok=its.filter(i=>i.conferido), conf=ok.reduce((a,i)=>a+i.valor,0), tot=f.total, pct=tot? Math.min(100,conf/tot*100) : 0;
-  const banco=(state.cfg.faturaBanco||{})[chaveFatura(c.id,k)], temBanco=typeof banco==="number", dif=temBanco? Math.round((banco-tot)*100)/100 : 0;
+  const banco=(state.cfg.faturaBanco||{})[chaveFatura(c.id,k)], temBanco=typeof banco==="number", dif=temBanco? Math.round((banco-valorParaBanco(f))*100)/100 : 0;
   const todas=ok.length===its.length;
   return `<button type="button" class="confmini" data-fver="${esc(c.id)}">
     <span class="cm1"><b>${todas? "Conferência completa ✓" : ok.length? "Conferência" : "Ainda não conferida"}</b><span>${ok.length} de ${its.length} ${its.length===1?"compra":"compras"}</span></span>
