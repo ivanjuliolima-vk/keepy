@@ -408,6 +408,12 @@ function cfgUsuario(){
     <div class="err" id="uerr" hidden></div>
     <div class="actions"><button class="btn primary" type="submit" id="uSave">Salvar alterações</button></div>
   </form>
+  <section class="card sec">
+    <h2>Aparência</h2>
+    <div class="field"><label>O Keepy sempre abre no modo</label>
+      <div class="seg seg3">${[["light","Claro"],["dark","Escuro"],["","Automático"]].map(([v,n])=>`<button type="button" data-tema="${v}" aria-pressed="${(state.cfg.tema||"")===v}">${n}</button>`).join("")}</div>
+      <span class="hint">Automático segue o modo do seu aparelho. O botão no topo muda a qualquer momento, só até você fechar o app.</span></div>
+  </section>
   <form class="card sec" id="frmSenha" novalidate>
     <h2>Trocar senha</h2>
     <div class="grid2">
@@ -2064,6 +2070,7 @@ $("main").addEventListener("submit",async e=>{
 $("main").addEventListener("click",async e=>{
   if(e.target.closest("#btnEntrar")){ state.saiu=false; try{localStorage.removeItem("prumo.saiu")}catch(_){ } state.tab="inicio"; render(); limpezaAutomatica(); return; }
   if(e.target.closest("#btnExport")){ exportarDados(e.target.closest("#btnExport")); return; }
+  const tm=e.target.closest("[data-tema]"); if(tm){ const t=tm.dataset.tema; KeepyTema.padrao(t,true); salvarCfg({tema:t}).then(()=>{ toast("Aparência salva"); render(); }).catch(()=>toast("Não foi possível salvar agora.")); return; }
   if(e.target.closest("#btnSair")){ sairNesteAparelho(); return; }
   const fm=e.target.closest("[data-fecharmes]"); if(fm){ fecharMes(fm.dataset.fecharmes, fm); return; }
   const vm=e.target.closest("[data-vermes]"); if(vm){ state.month=vm.dataset.vermes; state.tab="lanc"; render(); window.scrollTo(0,0); return; }
@@ -2320,7 +2327,7 @@ async function iniciar(user){
     setItens(snap.docs.map(d=>({id:d.id,...d.data()})).filter(i=>i.vencimento&&typeof i.valor==="number"));
     state.loaded=true; itensOk=true; render(); limpezaAutomatica(); recorrenciaAutomatica(); juntarCatsProprias();
   });
-  docG().onSnapshot(s=>{ state.cfg = s.exists? s.data() : {saldoInicial:0}; cfgOk=true; if(state.loaded) render(); limpezaAutomatica(); recorrenciaAutomatica(); });
+  docG().onSnapshot(s=>{ state.cfg = s.exists? s.data() : {saldoInicial:0}; cfgOk=true; if(!state.vendo) KeepyTema.padrao(state.cfg.tema); if(state.loaded) render(); limpezaAutomatica(); recorrenciaAutomatica(); });
   docC().onSnapshot(s=>{ state.catProprio = s.exists? s.data() : null; if(!state.catGrupo) state.catCfg=state.catProprio; if(state.loaded) render(); });
   docM().onSnapshot(s=>{ state.meiosCfg = s.exists? s.data() : null; if(state.loaded) render(); });
   if(alvo) state.admin=false; else { try{ const {data}=await sb.from("admins").select("user_id").eq("user_id",user.id).maybeSingle(); state.admin=!!data; }catch(_){ state.admin=false; } }
