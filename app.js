@@ -1889,7 +1889,7 @@ async function enviarPendentes(){
     }
   }catch(e){
     const c=e&&e.code;
-    toast(c==="sem_chave"? "O envio de e-mail ainda não está configurado. O relatório fica guardado para enviar depois." : porEmail? "Não consegui enviar o relatório por e-mail agora. Tento de novo na próxima vez que você abrir." : "Não consegui guardar o relatório agora. Tento de novo na próxima vez que você abrir.");
+    toast(c==="sem_chave"? "O envio de e-mail ainda não está configurado. O relatório fica guardado para enviar depois." : c==="limite"? "Você chegou ao limite de 10 e-mails por dia. O relatório está guardado e segue quando o limite liberar." : porEmail? "Não consegui enviar o relatório por e-mail agora. Tento de novo na próxima vez que você abrir." : "Não consegui guardar o relatório agora. Tento de novo na próxima vez que você abrir.");
   }
   enviando=false;
   if(feitos.length){ toast(porEmail? (feitos.length===1? `Relatório de ${nomeMes(feitos[0])} enviado para o seu e-mail` : `${feitos.length} relatórios enviados para o seu e-mail`) : (feitos.length===1? `Relatório de ${nomeMes(feitos[0])} guardado` : `${feitos.length} relatórios guardados`)); render(); limpezaFeita=false; limpezaAutomatica(); }
