@@ -333,7 +333,7 @@ function viewLanc(){
 
 function viewRel(){
   const mes=doMes(state.month);
-  const rs=resumoDe(mes), R=rs.R, G=rs.G, tr=rs.tr, gastos=rs.gastos, aplic=rs.aplic, resg=rs.resg, sobra=rs.sobra, rend=rs.rend;
+  const rs=resumoDe(mes), R=rs.R, G=rs.G, tr=rs.tr, gastos=rs.gastos, aplic=rs.aplic, resg=rs.resg, rend=rs.rend;
   const td=gastos;
   const poup = tr? ((tr-gastos)/tr*100):0;
   const pct = v => tr? " <span style=\"color:var(--muted);font-weight:400\">"+(v/tr*100).toFixed(0)+"%</span>":"";
@@ -348,17 +348,23 @@ function viewRel(){
       ${R.map(([c,v])=>`<tr class="sub"><td>${esc(c)}</td><td>${fmt(v)}</td></tr>`).join("")}
       <tr><td><b>Saídas</b></td><td class="neg"><b>${fmt(-gastos)}</b>${pct(gastos)}</td></tr>
       ${G.map(([c,v])=>`<tr class="sub"><td>${esc(c)}</td><td>${fmt(-v)}</td></tr>`).join("")}
-      <tr><td>Aplicado em investimentos</td><td>${fmt(-aplic)}${pct(aplic)}</td></tr>
-      ${resg? `<tr><td>Resgatado de investimentos</td><td class="pos">${fmt(resg)}</td></tr>` : ""}
-      <tr class="tot"><td>Sobra do mês no caixa</td><td class="${sobra<0?"neg":"pos"}">${fmt(sobra)}</td></tr>
-      ${rend? `<tr><td>Rendimentos dos investimentos <span style="color:var(--muted);font-size:12.5px">(ficam nas reservas)</span></td><td class="pos">${fmt(rend)}</td></tr>` : ""}
+      <tr class="tot"><td>Sobra do mês <span style="color:var(--muted);font-size:12.5px;font-weight:400">(entradas − saídas)</span></td><td class="${tr-gastos<0?"neg":"pos"}">${fmt(tr-gastos)}</td></tr>
       <tr class="sub"><td>Quanto da renda não saiu</td><td>${tr? poup.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—"}</td></tr>
     </tbody></table>
   </section>
+  ${aplic||resg||rend? `<section class="card sec">
+    <div class="sechead"><h2>Investimentos do mês</h2><span class="label">à parte</span></div>
+    <table class="dre"><tbody>
+      <tr><td>Aplicado</td><td>${fmt(aplic)}</td></tr>
+      <tr><td>Resgatado</td><td>${fmt(resg)}</td></tr>
+      ${rend? `<tr><td>Rendimentos</td><td>${fmt(rend)}</td></tr>` : ""}
+      <tr class="tot"><td>${aplic-resg+rend<0?"Saiu das reservas":"Entrou nas reservas"}</td><td>${fmt(Math.abs(aplic-resg+rend))}</td></tr>
+    </tbody></table>
+  </section>` : ""}
   <section class="kpis">
     <div class="kpi"><span class="label">Já entrou</span><b class="pos">${fmt(recRealiz)}</b><small>de ${fmt(tr)} previsto</small></div>
     <div class="kpi"><span class="label">Já pago</span><b class="neg">${fmt(desRealiz)}</b><small>de ${fmt(td)} previsto</small></div>
-    <div class="kpi"><span class="label">Saldo do mês</span><b class="${recRealiz-desRealiz<0?"neg":"pos"}">${fmt(recRealiz-desRealiz)}</b><small>entrou menos saiu</small></div>
+    <div class="kpi"><span class="label">Saldo até agora</span><b class="${recRealiz-desRealiz<0?"neg":"pos"}">${fmt(recRealiz-desRealiz)}</b><small>já entrou menos já pago</small></div>
     <div class="kpi"><span class="label">Lançamentos</span><b>${mes.length}</b><small>${mes.filter(i=>!i.pago).length} em aberto</small></div>
   </section>
   <section class="card sec anelsec${state.anelAberto?" aberta":""}">
@@ -373,7 +379,7 @@ function anelGastos(G,gastos,maxD){
   if(!G.length) return head+`<div class="empty">Sem saídas neste mês.</div>`;
   // até 7 fatias; o resto vira "Outros"
   const top=G.slice(0,7), resto=G.slice(7).reduce((a,[,v])=>a+v,0);
-  const fat=resto? [...top,["Outros",resto]] : top;
+  const fat=resto? [...top,[`Outras ${G.length-7} categorias`,resto]] : top;
   const R=56, C=2*Math.PI*R; let acc=0;
   const arcos=fat.map(([c,v],i)=>{ const f=v/gastos, len=Math.max(0,f*C-1.5); const a=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${CORES_ANEL[i%CORES_ANEL.length]}" stroke-width="15" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-acc*C}" transform="rotate(-90 70 70)"/>`; acc+=f; return a; }).join("");
   const svg=`<svg viewBox="0 0 140 140" class="anel" role="img" aria-label="Saídas por categoria">${arcos}<text x="70" y="63" text-anchor="middle" class="anel-l">Saídas</text><text x="70" y="80" text-anchor="middle" class="anel-v">${esc(fmt(gastos).replace(",00",""))}</text></svg>`;
@@ -1786,9 +1792,9 @@ async function gerarPDF(ini,fim){
     [{content:"Saídas",styles:{fontStyle:"bold"}},{content:money(-r.gastos),styles:{fontStyle:"bold",textColor:neg}}],
     ...r.G.map(([c,v])=>["    "+c,money(-v)]),
     [{content:"Sobra do período (entradas - saídas)",styles:{fontStyle:"bold"}},{content:money(r.tr-r.gastos),styles:{fontStyle:"bold",textColor:(r.tr-r.gastos)<0?neg:pos}}],
-    ["Aplicado em investimentos",money(-r.aplic)],
-    ...(r.resg? [["Resgatado de investimentos",money(r.resg)]] : []),
-    [{content:"Resultado final do período (no caixa)",styles:{fontStyle:"bold"}},{content:money(r.sobra),styles:{fontStyle:"bold",textColor:r.sobra<0?neg:pos}}],
+    ["Aplicado em investimentos (não é saída)",money(r.aplic)],
+    ...(r.resg? [["Resgatado de investimentos (não é entrada)",money(r.resg)]] : []),
+    [{content:"Variação do caixa (sobra - aplicado + resgatado)",styles:{fontStyle:"bold"}},{content:money(r.sobra),styles:{fontStyle:"bold",textColor:r.sobra<0?neg:pos}}],
     ...(r.rend? [[ "Rendimentos dos investimentos (ficam nas reservas)", {content:money(r.rend),styles:{textColor:pos}} ]] : [])];
   doc.setTextColor(...tinta); doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.text("Resumo do período",M,y);
   doc.autoTable({startY:y+3, margin:{left:M,right:M}, body:corpo, theme:"plain",
@@ -1801,7 +1807,7 @@ async function gerarPDF(ini,fim){
     doc.setFont("helvetica","bold"); doc.setFontSize(13); doc.text("Mês a mês",M,y);
     doc.autoTable({startY:y+3, margin:{left:M,right:M}, theme:"plain",
       head:[["Mês","Entradas","Saídas","Investido (líquido)","Sobra"]],
-      body:meses.map(k=>{ const x=resumoDe(itens.filter(i=>ym(i.vencimento)===k)); return [cap(nomeMes(k)),money(x.tr),money(-x.gastos),money(-x.inv),money(x.sobra)]; }),
+      body:meses.map(k=>{ const x=resumoDe(itens.filter(i=>ym(i.vencimento)===k)); return [cap(nomeMes(k)),money(x.tr),money(-x.gastos),money(x.inv),money(x.tr-x.gastos)]; }),
       styles:{fontSize:9, cellPadding:1.8, textColor:tinta, lineColor:linha, lineWidth:{bottom:0.2}},
       headStyles:{fontStyle:"bold", textColor:cinza, fontSize:8},
       columnStyles:{1:{halign:"right"},2:{halign:"right"},3:{halign:"right"},4:{halign:"right"}}});
@@ -1939,7 +1945,7 @@ function quadroComparar(){
   const graf=`<div class="compleg"><span><i style="background:var(--accent)"></i>Entradas</span><span><i class="cs"></i>Saídas</span></div>
     <div class="compg${n<5?" pouco":""}">${ks.map((k,i)=>`<div class="compm${k===kAt?" on":""}" role="img" aria-label="${esc(nomeMes(k))}: entradas ${fmt(fs[i].entradas)}, saídas ${fmt(fs[i].saidas)}"><div><i style="height:${alt(fs[i].entradas)}px;background:var(--accent)"></i><i class="cs" style="height:${alt(fs[i].saidas)}px"></i></div><span>${shortMonth(k)}</span></div>`).join("")}</div>`;
   const val=(f,c)=>(f.catSaidas||{})[c]||0;
-  const cats=[...new Set(fs.flatMap(f=>Object.keys(f.catSaidas||{})))].map(c=>({c, v:val(at,c), m:media(f=>val(f,c))})).filter(x=>x.v>0||x.m>=50).sort((a,b)=>b.v-a.v||b.m-a.m);
+  const cats=[...new Set(fs.flatMap(f=>Object.keys(f.catSaidas||{})))].map(c=>({c, v:val(at,c), m:media(f=>val(f,c))})).sort((a,b)=>b.v-a.v||b.m-a.m);
   const linhas=cats.map(({c,v,m})=>{
     const [t,cor]=comMedia? comp(v,m) : [`em ${mes1(kAnt)}: ${fmt(val(fs[n-2],c))}`,"var(--muted)"], ab=state.compCat===c, mc=Math.max(1,...fs.map(f=>val(f,c)));
     return `<button type="button" class="parcrow${ab?" ab":""}" data-compcat="${esc(c)}" aria-expanded="${ab}"><span class="pn"><b>${esc(c)}</b><small style="color:${cor}">${t}</small></span><span class="pv">${fmt(v)}<span class="cv" aria-hidden="true">›</span></span></button>${ab? `<div class="compd">${ks.map((k,i)=>`<div class="${k===kAt?"on":""}"><span>${shortMonth(k)}</span><span><i class="cs" style="width:${val(fs[i],c)/mc*100}%"></i></span><b>${fmt(val(fs[i],c))}</b></div>`).join("")}${comMedia? `<small>Média dos ${ant.length} meses anteriores: ${fmt(m)}</small>` : ""}</div>` : ""}`; }).join("");
